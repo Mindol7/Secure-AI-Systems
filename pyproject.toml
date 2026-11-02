@@ -8,11 +8,21 @@ description = "IT 헬프데스크 권한 변경 agent: 모델은 제안만, 결�
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 # 앱 의존성: 구현을 시작할 때 추가합니다. 예: fastapi, uvicorn, pydantic, httpx, jinja2
-dependencies = []
+dependencies = [
+    "fastapi>=0.162.0",
+    "httpx>=0.28.1",
+    "jinja2>=3.1.6",
+    "pydantic>=2.14.2",
+    "uvicorn>=0.54.0",
+]
 
 [dependency-groups]
 # 개발 도구: 예: pytest, ruff, import-linter
-dev = []
+dev = [
+    "import-linter>=2.15",
+    "pytest>=9.2.0",
+    "ruff>=0.17.3",
+]
 
 [build-system]
 requires = ["hatchling"]
