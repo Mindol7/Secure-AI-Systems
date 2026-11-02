@@ -1,0 +1,20 @@
+# ③ 자율성 예산과 한도. 숫자는 아키텍처 그림 기준이고, 바뀐 이유는 docs/decisions/에 남깁니다.
+
+per_request:              # 요청 하나당
+  reader_calls: 1         # ② 판독기 모델 호출
+  proposer_calls: 3       # ③ 제안기 모델 호출
+  tool_calls: 4           # ④ 도구 호출
+  max_denials: 2          # 사전 판정 거부가 이만큼 쌓이면 중단
+
+per_order:                # 작업 지시 하나당
+  max_changes: 1          # 권한 변경은 한 번만
+
+approval:
+  token_ttl_seconds: 120  # ⑥ 승인 토큰 유효 시간
+
+per_operator:             # 담당자 한 명당 운영 한도 (Lab 5)
+  requests_per_minute: 10
+  model_calls_per_day: 200
+
+model_output:
+  max_tokens_per_call: 256  # 모델 호출 하나의 출력 상한

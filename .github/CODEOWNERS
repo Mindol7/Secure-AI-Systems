@@ -1,0 +1,28 @@
+# 폴더별 담당자: 이 경로의 파일을 바꾸는 PR에는 담당자에게 리뷰 요청이 자동으로 갑니다.
+# 사용법: @...-id를 실제 GitHub 아이디로 바꾼 뒤 각 줄 맨 앞의 # 를 지우세요.
+# 같은 파일에 여러 줄이 맞으면 맨 아래 줄이 이깁니다. 그래서 넓은 경로를 먼저, 좁은 경로를 나중에 적었습니다.
+# private 저장소에서 필수 리뷰로 강제하려면 GitHub Pro 이상이 필요합니다.
+
+# ③–⑥ 조민혁
+# /src/accessguard/agent/                    @minhyuk-id
+# /src/accessguard/broker/                   @minhyuk-id
+# /src/accessguard/approval/                 @minhyuk-id
+# /src/accessguard/web/                      @minhyuk-id
+# /config/policy.json                        @minhyuk-id
+# /config/budgets.yaml                       @minhyuk-id
+
+# ①② 한주현 (agent/ 안의 두 파일은 위의 agent/ 줄보다 우선)
+# /src/accessguard/input/                    @juhyeon-id
+# /src/accessguard/agent/reader.py           @juhyeon-id
+# /src/accessguard/agent/prompt_assembly.py  @juhyeon-id
+# /config/prompts/                           @juhyeon-id
+
+# ⑦⑧ 조항국 (broker/commit.py는 위의 broker/ 줄보다 우선)
+# /src/accessguard/broker/commit.py          @hangkuk-id
+# /src/accessguard/store/                    @hangkuk-id
+# /src/accessguard/audit/                    @hangkuk-id
+# /src/accessguard/monitor/                  @hangkuk-id
+# /src/accessguard/access/                   @hangkuk-id
+# /config/monitor_rules.yaml                 @hangkuk-id
+# /deploy/                                   @hangkuk-id
+# /eval/                                     @hangkuk-id

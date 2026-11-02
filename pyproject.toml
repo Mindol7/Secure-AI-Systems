@@ -1,0 +1,45 @@
+# AccessGuard 프로젝트 설정: 패키지 정보, 의존성, 도구 설정, import 금지 규칙
+# 의존성 버전은 `uv lock`이 만드는 uv.lock에 고정합니다. uv.lock도 커밋합니다.
+
+[project]
+name = "accessguard"
+version = "0.0.0"
+description = "IT 헬프데스크 권한 변경 agent: 모델은 제안만, 결정은 Broker와 담당자"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+# 앱 의존성: 구현을 시작할 때 추가합니다. 예: fastapi, uvicorn, pydantic, httpx, jinja2
+dependencies = []
+
+[dependency-groups]
+# 개발 도구: 예: pytest, ruff, import-linter
+dev = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/accessguard"]
+
+# import 금지 규칙. `lint-imports`로 검사하고 CI에서도 돌립니다.
+# 설계 원칙 2: 모델 쪽과 권한 쪽은 서로 import하지 않습니다.
+[tool.importlinter]
+root_package = "accessguard"
+
+[[tool.importlinter.contracts]]
+name = "모델 쪽(input, agent)은 권한 쪽을 import하지 않는다"
+type = "forbidden"
+source_modules = ["accessguard.input", "accessguard.agent"]
+forbidden_modules = [
+    "accessguard.broker",
+    "accessguard.store",
+    "accessguard.audit",
+    "accessguard.approval",
+    "accessguard.web",
+]
+
+[[tool.importlinter.contracts]]
+name = "권한 쪽은 모델을 부르지 않는다"
+type = "forbidden"
+source_modules = ["accessguard.broker", "accessguard.approval", "accessguard.web"]
+forbidden_modules = ["accessguard.agent"]

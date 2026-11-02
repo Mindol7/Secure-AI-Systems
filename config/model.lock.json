@@ -1,0 +1,28 @@
+{
+  "_comment": "ML-BOM: 실행에 쓰는 모델과 옵션의 고정 값. 아래 해시는 Ollama registry 정보에서 기록한 값이고, 모델을 내려받은 뒤 scripts/의 모델 검증으로 로컬 파일과 대조해야 합니다. 동결 대상입니다.",
+  "status": "registry 정보만 기록함. 로컬 해시 검증 전",
+  "model": {
+    "ollama_tag": "qwen3:4b-q4_K_M",
+    "manifest_sha256": "2bfd38a7daaf4b1037efe517ccb73d1a3bbd4822cf89f1a82be1569050a114e0",
+    "weights_sha256": "163553aea1b1de62de7c5eb2ef5afb756b4b3133308d9ae7e42e951d8d696ef5",
+    "weights_size_bytes": 2620774592,
+    "template_sha256": "ae370d884f108d16e7cc8fd5259ebc5773a0afa6e078b11f4ed7e39a27e0dfc4",
+    "params_sha256": "cff3f395ef3756ab63e58b0ad1b32bb6f802905cae1472e6a12034e4246fbbdb",
+    "license_sha256": "d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12",
+    "signature": "없음"
+  },
+  "runtime": {
+    "ollama_version": null,
+    "_comment": "Ollama 버전은 아직 정하지 않았습니다. 정하면 여기에 고정합니다."
+  },
+  "options": {
+    "think": false,
+    "temperature": 0.2,
+    "seeds": [
+      11,
+      29
+    ],
+    "num_ctx": 4096,
+    "num_predict": 256
+  }
+}

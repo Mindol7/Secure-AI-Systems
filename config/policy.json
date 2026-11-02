@@ -1,0 +1,10 @@
+{
+  "_comment": "⑤⑦ Broker 판정 규칙. precheck.py와 commit.py가 이 파일 하나를 같이 읽습니다. 규칙마다 ID, 조건, 거절 시 행동을 적고, 맞는 규칙이 없으면 거부합니다. 동결 대상입니다.",
+  "version": 1,
+  "default_decision": "deny",
+  "allowed_roles": [
+    "viewer",
+    "editor"
+  ],
+  "rules": []
+}

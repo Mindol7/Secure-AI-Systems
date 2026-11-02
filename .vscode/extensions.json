@@ -1,0 +1,9 @@
+// VS Code로 이 폴더를 열면 아래 확장을 설치하라는 안내가 뜹니다.
+{
+  "recommendations": [
+    "ms-python.python",          // Python 실행과 디버그
+    "charliermarsh.ruff",        // 코드 검사와 정리
+    "tamasfe.even-better-toml",  // pyproject.toml 편집
+    "redhat.vscode-yaml"         // config/*.yaml 편집
+  ]
+}

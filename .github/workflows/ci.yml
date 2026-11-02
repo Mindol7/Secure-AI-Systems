@@ -1,0 +1,20 @@
+# CI: 모델 없이 도는 검사만 돌립니다. 순서: ruff → import 금지 규칙 → 테스트
+# 지금은 뼈대라 안내 메시지만 출력합니다. pyproject.toml에 의존성을 채운 뒤 아래 주석 처리된 단계를 켜세요.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 뼈대 안내
+        run: echo "CI 뼈대입니다. 의존성과 테스트를 채운 뒤 아래 단계를 켜세요."
+      # - uses: astral-sh/setup-uv@v6
+      # - run: uv sync --locked              # uv.lock 그대로 설치
+      # - run: uv run ruff check .           # 코드 검사
+      # - run: uv run lint-imports           # 모델 쪽 ↔ 권한 쪽 import 금지
+      # - run: uv run pytest tests           # 모델 없이 도는 테스트

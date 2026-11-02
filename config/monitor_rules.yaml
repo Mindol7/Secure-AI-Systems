@@ -1,0 +1,8 @@
+# ⑧ 감시 규칙: 조건 → 판단 → 조치. monitor/가 이 파일을 읽습니다.
+
+rules:
+  - id: M1
+    condition: denials    # 거부 횟수를 셈
+    threshold: 3          # 3회 이상이면
+    window_seconds: 300   # 5분 안에
+    action: halt          # 정지 스위치를 켬. 정지 범위(요청자 단위 등)는 docs/decisions/에서 정함

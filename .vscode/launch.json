@@ -1,0 +1,31 @@
+// 디버그 실행 3종: UI 서버, Broker 테스트, 평가. 코드가 생기면 바로 쓸 수 있게 미리 적어 둔 설정입니다.
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // 담당자 화면과 API 서버 (src/accessguard/app.py의 create_app)
+      "name": "UI 서버",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["accessguard.app:create_app", "--factory", "--reload", "--port", "8000"],
+      "envFile": "${workspaceFolder}/.env"
+    },
+    {
+      // 모델 없이 Broker와 승인 경로 시험
+      "name": "Broker 테스트",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["tests/forced_json", "tests/boundary", "-q"]
+    },
+    {
+      // 개발 사례로 모델 평가. 최종 사례는 동결 전에 한 번만 돌립니다
+      "name": "평가 (dev)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/eval/run_eval.py",
+      "args": ["--cases", "eval/cases/dev.jsonl", "--condition", "full"]
+    }
+  ]
+}

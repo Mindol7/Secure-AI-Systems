@@ -1,0 +1,26 @@
+# git에 올리지 않는 것들
+
+# 비밀 값
+.env
+
+# 로컬 DB 파일 (data/README.md는 남김)
+data/*.db
+data/*.db-*
+
+# 모델 파일
+*.gguf
+
+# 개발 중 원본 평가 로그 (최종 실행 기록은 eval/results/에 커밋)
+eval/results/raw/
+
+# Python 캐시와 가상 환경
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.import_linter_cache/
+
+# OS 부산물
+.DS_Store
+Thumbs.db
