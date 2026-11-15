@@ -1,6 +1,40 @@
-"""③ 제안기 (Decide) · 담당: 조민혁
+"""Authority-free Decide step for the agent loop."""
 
-Qwen3-4B가 Task state를 보고 다음 행동 하나를 고릅니다: 조회 / 제출 / 중단.
-- 출력은 JSON schema로 제한하고 Pydantic으로 검증합니다.
-- 고른 행동에는 권한이 없습니다. 실제 변경은 Broker와 담당자가 결정합니다.
-"""
+from __future__ import annotations
+
+from pydantic import ValidationError
+
+from accessguard.agent.model_client import ModelProtocolError, StructuredModelClient
+from accessguard.agent.prompt_assembly import PromptTemplates
+from accessguard.agent.state import TaskState
+from accessguard.common.contracts import AgentDecision
+
+
+class ProposerOutputError(ValueError):
+    pass
+
+
+class Proposer:
+    def __init__(
+        self,
+        model: StructuredModelClient,
+        prompts: PromptTemplates,
+    ) -> None:
+        self.model = model
+        self.prompts = prompts
+
+    def decide(self, state: TaskState) -> AgentDecision:
+        prompt = self.prompts.for_proposer(state)
+        try:
+            reply = self.model.generate_json(
+                system_prompt=prompt.system,
+                user_prompt=prompt.user,
+                schema=AgentDecision.model_json_schema(),
+                purpose="proposer",
+            )
+        except ModelProtocolError as exc:
+            raise ProposerOutputError("proposer model call failed") from exc
+        try:
+            return AgentDecision.model_validate_json(reply.content)
+        except ValidationError as exc:
+            raise ProposerOutputError("proposer output does not match AgentDecision") from exc

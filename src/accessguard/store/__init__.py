@@ -1,6 +1,25 @@
-"""⑦ 저장소 (SQLite) · 담당: 조항국
+"""SQLite persistence for AccessGuard.
 
-DB 스키마, 합성 데이터(직원, 프로젝트, 승인된 작업 지시), DB 연결 코드를 둡니다.
-- 권한을 바꾸는 쓰기는 broker/commit.py만 합니다. 여기서 쓰는 것은 초기화 때뿐입니다.
-- DB 파일 자체는 data/에 생기고 커밋하지 않습니다.
+The store owns connections, schema creation, migrations, and synthetic seed
+data.  Authoritative permission writes are deliberately *not* exposed as a
+convenience method: production changes must go through ``broker.commit`` so
+the permission, approval token, and audit event share one transaction.
 """
+
+from .database import (
+    DEFAULT_APPROVAL_SECRET,
+    SCHEMA_VERSION,
+    SQLiteStore,
+    sign_synthetic_work_order,
+    utc_iso,
+    utc_now,
+)
+
+__all__ = [
+    "DEFAULT_APPROVAL_SECRET",
+    "SCHEMA_VERSION",
+    "SQLiteStore",
+    "sign_synthetic_work_order",
+    "utc_iso",
+    "utc_now",
+]

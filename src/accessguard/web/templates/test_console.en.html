@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="AccessGuard isolated deterministic browser tests" />
+    <title>AccessGuard · Safety Tests</title>
+    <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}" />
+    <script src="/static/test_console.en.js?v={{ asset_version }}" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">ISOLATED TEST CONSOLE · ALLOWLIST ONLY</p>
+        <h1><span aria-hidden="true">🧪</span> AccessGuard Tests</h1>
+        <p class="subtitle">Run only fixed, deterministic tests in temporary databases.</p>
+      </div>
+      <div class="page-nav" aria-label="Page navigation">
+        <a class="nav-link" href="/">Access change demo</a>
+        <a class="nav-link" href="/monitor">Monitoring</a>
+        <div id="console-health" class="health" role="status" aria-live="polite">
+          <span aria-hidden="true"></span><b>Checking test catalog</b>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout test-layout">
+      <section class="main-column" aria-label="Test execution">
+        <article class="panel">
+          <div class="panel-title">
+            <div>
+              <p class="step">SAFE TEST CASES</p>
+              <h2>Select a test</h2>
+            </div>
+            <span class="boundary green">TEMP DB</span>
+          </div>
+          <p class="notice">Each run uses a fresh temporary SQLite database and an isolated actor/session. It does not change the live demo data, operator account, or halt state.</p>
+          <div id="case-grid" class="test-case-grid" aria-busy="true"></div>
+          <p id="catalog-status" class="status-line" role="status" aria-live="polite">Checking the server allowlist.</p>
+          <button id="run-all" class="primary" type="button" disabled>
+            <span>Run all available safety tests</span><span aria-hidden="true">→</span>
+          </button>
+        </article>
+
+        <article id="test-result-panel" class="panel hidden" aria-labelledby="test-result-title">
+          <div class="panel-title">
+            <div>
+              <p class="step">RESULT</p>
+              <h2 id="test-result-title" tabindex="-1">Test result</h2>
+            </div>
+            <span id="test-result-badge" class="badge">—</span>
+          </div>
+          <p id="test-result-summary" class="lead"></p>
+          <dl class="facts result-facts test-result-facts">
+            <div><dt>Case ID</dt><dd id="result-case-id">—</dd></div>
+            <div><dt>Name</dt><dd id="result-name">—</dd></div>
+            <div><dt>Duration</dt><dd id="result-duration">—</dd></div>
+            <div><dt>Assertions</dt><dd id="result-assertion-count">—</dd></div>
+          </dl>
+
+          <div class="data-table-wrap" tabindex="0" aria-label="Test assertions; scroll horizontally if needed">
+            <table class="data-table">
+              <caption>Assertions returned by the server</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Assertion</th>
+                  <th scope="col">Result</th>
+                  <th scope="col">Expected</th>
+                  <th scope="col">Actual</th>
+                </tr>
+              </thead>
+              <tbody id="assertion-rows"></tbody>
+            </table>
+          </div>
+
+          <section class="monitor test-monitor-snapshot" aria-labelledby="snapshot-title">
+            <div><b id="snapshot-title">Monitor evidence from the isolated run</b></div>
+            <dl id="test-monitor-values" class="mini-list"></dl>
+          </section>
+        </article>
+
+        <article id="batch-panel" class="panel hidden" aria-labelledby="batch-title">
+          <div class="panel-title compact">
+            <div><p class="step">BATCH</p><h2 id="batch-title">Batch summary</h2></div>
+          </div>
+          <p id="batch-summary" class="lead" role="status" aria-live="polite"></p>
+          <div class="data-table-wrap" tabindex="0" aria-label="Batch test results; scroll horizontally if needed">
+            <table class="data-table">
+              <caption>Fixed tests run sequentially in this browser session</caption>
+              <thead><tr><th scope="col">Case</th><th scope="col">Result</th><th scope="col">Duration</th></tr></thead>
+              <tbody id="batch-rows"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <aside class="side-column" aria-label="Test safety scope">
+        <article class="panel sticky">
+          <div class="panel-title compact"><div><p class="step">SAFETY SCOPE</p><h2>Browser test rules</h2></div></div>
+          <ol class="layers">
+            <li><b>① Fixed case IDs</b><span>no arbitrary commands</span></li>
+            <li><b>② Temporary DB</b><span>reset for every run</span></li>
+            <li><b>③ Isolated actor</b><span>no effect on live halt state</span></li>
+            <li><b>④ Deterministic checks</b><span>compare DB, HTTP, and audit</span></li>
+            <li><b>⑤ Sequential execution</b><span>no concurrent tests</span></li>
+          </ol>
+          <div class="notice privacy-note"><b>Why there is no input field</b><br />The browser cannot send arbitrary prompts, file paths, commands, or request reasons.</div>
+          <p class="mode">This is a development-only page. Use it only when explicitly enabled by the server and accessed from localhost.</p>
+          <p id="run-status" class="status-line" role="status" aria-live="polite">Select a test to see progress here.</p>
+        </article>
+      </aside>
+    </main>
+  </body>
+</html>

@@ -1,7 +1,736 @@
-"""조립 지점 (composition root).
+"""AccessGuard composition root and HTTP application.
 
-create_app(model_client, clock)를 여기에 둡니다. 모든 층을 이어 붙이는 유일한 곳입니다.
-- 테스트와 평가에서는 고정 JSON을 내는 가짜 모델과 가짜 시계를 넣습니다.
-  그래서 모델 없이 Broker 전수 시험, 120초 만료, 5분 감시 창을 시험할 수 있습니다.
-- web/은 agent/를 import할 수 없으므로, agent loop를 부르는 함수도 여기서 넣어 줍니다.
+This is the only module that imports both the model-side and authority-side
+packages. Each request receives a narrow tool adapter; neither model receives
+a database, key, token, or commit callback.
 """
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+from collections.abc import Sequence
+from contextlib import asynccontextmanager
+from dataclasses import asdict, replace
+from datetime import timedelta
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel, ConfigDict, Field
+
+from accessguard.access import AccessService
+from accessguard.agent.budget import BudgetLimits
+from accessguard.agent.loop import AgentLoop, AgentPipeline
+from accessguard.agent.model_client import OllamaModelClient, OllamaSettings
+from accessguard.agent.prompt_assembly import PromptTemplates
+from accessguard.agent.proposer import Proposer
+from accessguard.agent.provenance import observation
+from accessguard.agent.reader import ReasonReader
+from accessguard.approval.service import ApprovalError, ApprovalService
+from accessguard.approval.session import SessionError, SessionService
+from accessguard.approval.tokens import ApprovalTokenCodec
+from accessguard.audit import verify_chain
+from accessguard.broker.commit import BrokerCommit
+from accessguard.broker.policy import load_policy
+from accessguard.broker.precheck import BrokerPrecheck
+from accessguard.broker.tool_api import BrokerToolAPI
+from accessguard.common.contracts import (
+    CHANGE_REASON_ACTIONS,
+    CHANGE_REASON_CODES,
+    CHANGE_REASON_LABELS,
+    AccessProposal,
+    ChangeReasonCode,
+    WorkOrder,
+)
+from accessguard.common.hashing import canonical_json_sha256
+from accessguard.composition import InProcessAgentTools
+from accessguard.config import REPOSITORY_ROOT, Settings
+from accessguard.demo_model import DeterministicDemoModel
+from accessguard.input import (
+    ChangeReasonValidationError,
+    HMACApprovalProvenanceVerifier,
+    ReasonValidationError,
+    WorkOrderVerificationError,
+    normalize_reason,
+    sanitize_reason,
+    verify_approved_work_order,
+    verify_change_reason,
+)
+from accessguard.monitor import (
+    MonitoredAuditAppender,
+    MonitoringQueryService,
+    MonitorRules,
+    MonitorService,
+)
+from accessguard.store import SQLiteStore, utc_iso, utc_now
+from accessguard.testconsole import DiagnosticBusyError, available_cases, run_case
+
+WEB_ROOT = Path(__file__).resolve().parent / "web"
+SESSION_COOKIE = "accessguard_session"
+CHANGE_REASON_LABELS_EN = {
+    "TEMP_PROJECT": "Temporary project assignment",
+    "INCIDENT_RESPONSE": "Incident or security response",
+    "DUTY_CHANGE": "Role or duty change",
+    "TEMP_COVERAGE": "Temporary duty coverage",
+    "AUDIT_COMPLIANCE": "Audit or compliance",
+    "MAINTENANCE_CHANGE": "Maintenance work",
+    "EXTERNAL_COLLABORATION": "External collaboration",
+    "PROJECT_COMPLETED": "Project completed",
+    "OTHER": "Other",
+}
+
+
+class StrictRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class RunRequest(StrictRequest):
+    work_order_id: str = Field(min_length=1, max_length=80)
+    # Required on purpose: a silent default such as OTHER would make the
+    # classification meaningless. The value is stored and audited, never prompted.
+    change_reason_code: ChangeReasonCode
+    reason_text: str = Field(min_length=1, max_length=2_000)
+
+
+class LoginRequest(StrictRequest):
+    operator_id: str = Field(min_length=1, max_length=80)
+    password: str = Field(min_length=1, max_length=200)
+
+
+class ConfirmRequest(StrictRequest):
+    card_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class AgentLookupRequest(StrictRequest):
+    employee: str = Field(min_length=1, max_length=80)
+
+
+class AgentRoleRequest(AgentLookupRequest):
+    project: str = Field(min_length=1, max_length=80)
+
+
+class AgentProposalRequest(StrictRequest):
+    work_order_id: str = Field(min_length=1, max_length=80)
+    work_order_version: int = Field(ge=1)
+    proposal: AccessProposal
+
+
+def _work_order_from_row(row: dict[str, object]) -> WorkOrder:
+    return WorkOrder(
+        work_order_id=str(row["work_order_id"]),
+        employee=str(row["employee"]),
+        project=str(row["project"]),
+        action=str(row["action"]),
+        approved_role=str(row["approved_role"]),
+        requester_id=str(row["requester_id"]),
+        approver_id=str(row["approver_id"]),
+        version=int(row["version"]),
+        status=str(row["status"]),
+        approval_signature=str(row["approval_signature"]),
+    )
+
+
+def _public_work_order(row: dict[str, object]) -> dict[str, object]:
+    return {
+        "work_order_id": row["work_order_id"],
+        "employee": row["employee"],
+        "project": row["project"],
+        "action": row["action"],
+        "approved_role": row["approved_role"],
+        "version": row["version"],
+        "status": row["status"],
+    }
+
+
+def _asset_version(ui_language: str = "ko") -> str:
+    """Short content hash for /static URLs, read per page load.
+
+    A new hash after any edit makes browsers fetch the matching localized
+    scripts and CSS instead of pairing fresh HTML with cached assets.
+    """
+
+    digest = hashlib.sha256()
+    suffix = ".en" if ui_language == "en" else ""
+    for name in (
+        "app.css",
+        f"app{suffix}.js",
+        f"monitor{suffix}.js",
+        f"test_console{suffix}.js",
+    ):
+        digest.update((WEB_ROOT / "static" / name).read_bytes())
+    return digest.hexdigest()[:12]
+
+
+def _change_reason_options(ui_language: str = "ko") -> list[dict[str, str]]:
+    """Select options for the request form, built from the shared contract."""
+
+    labels = CHANGE_REASON_LABELS_EN if ui_language == "en" else CHANGE_REASON_LABELS
+    return [
+        {
+            "code": code,
+            "label": labels[code],
+            "actions": " ".join(CHANGE_REASON_ACTIONS[code]),
+        }
+        for code in CHANGE_REASON_CODES
+    ]
+
+
+def _make_model(settings: Settings) -> Any:
+    if settings.model_mode == "fake":
+        return DeterministicDemoModel()
+    if settings.model_mode == "ollama":
+        locked = OllamaSettings.from_lock_file(settings.model_lock_path)
+        return OllamaModelClient(locked, base_url=settings.ollama_host)
+    raise ValueError("ACCESSGUARD_MODEL_MODE must be 'fake' or 'ollama'")
+
+
+def _persist_run_trace(
+    store: SQLiteStore,
+    *,
+    run_id: str,
+    request_id: str,
+    result: Any,
+) -> None:
+    status = "PROPOSED" if result.status == "PRECHECKED" else "ABORTED"
+    serialized = result.model_dump(mode="json")
+    now = utc_iso()
+    with store.transaction() as connection:
+        connection.execute(
+            """
+            INSERT INTO agent_runs (
+                run_id, request_id, condition_name, status, reader_calls,
+                proposer_calls, tool_calls, denials, last_result_json,
+                abort_reason, created_at, updated_at
+            ) VALUES (?, ?, 'full', ?, 1, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                run_id,
+                request_id,
+                status,
+                result.proposer_calls,
+                result.tool_calls,
+                result.denial_count,
+                json.dumps(serialized, ensure_ascii=False, sort_keys=True),
+                None if status == "PROPOSED" else result.reason_code,
+                now,
+                now,
+            ),
+        )
+        for sequence, item in enumerate(result.observations, 1):
+            payload = item.model_dump(mode="json")
+            provenance = {
+                key: {
+                    "source": value["source"],
+                    "trusted_for_authorization": value["trusted_for_authorization"],
+                }
+                for key, value in payload.get("result", {}).items()
+            }
+            connection.execute(
+                """
+                INSERT INTO tool_calls (
+                    call_id, run_id, sequence, tool_name, input_sha256,
+                    result_json, provenance_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    f"call-{uuid4().hex}",
+                    run_id,
+                    sequence,
+                    item.tool,
+                    canonical_json_sha256({"tool": item.tool, "sequence": sequence}),
+                    json.dumps(payload, ensure_ascii=False, sort_keys=True),
+                    json.dumps(provenance, ensure_ascii=False, sort_keys=True),
+                    utc_iso(),
+                ),
+            )
+
+
+def create_app(
+    settings: Settings | None = None,
+    *,
+    model_client: Any | None = None,
+) -> FastAPI:
+    cfg = settings or Settings()
+    cfg.ensure_runtime_dirs()
+    store = SQLiteStore(cfg.database_path)
+    store.initialize(seed=True, approval_secret=cfg.approver_signing_key)
+    policy = load_policy(cfg.policy_path)
+    monitor = MonitorService(store, MonitorRules.from_yaml(cfg.monitor_path))
+    monitor_query = MonitoringQueryService(store)
+    token_codec = ApprovalTokenCodec(cfg.approval_hmac_key)
+    session_service = SessionService(store)
+    approval_service = ApprovalService(store, policy, token_codec)
+    commit_service = BrokerCommit(
+        store,
+        policy,
+        token_codec,
+        audit_appender=MonitoredAuditAppender(monitor),
+    )
+    precheck = BrokerPrecheck(store, policy)
+    broker_tools = BrokerToolAPI(store, precheck)
+    access_service = AccessService(store)
+    prompts = PromptTemplates.from_directory(REPOSITORY_ROOT / "config" / "prompts")
+    limits = BudgetLimits.from_yaml(cfg.budget_path)
+    model = model_client or _make_model(cfg)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        yield
+        close = getattr(model, "close", None)
+        if callable(close):
+            close()
+
+    app = FastAPI(
+        title="AccessGuard",
+        version="0.1.0",
+        description="Model proposes; an operator and deterministic Broker authorize.",
+        lifespan=lifespan,
+    )
+    app.state.settings = cfg
+    app.state.store = store
+    app.state.model = model
+    app.state.monitor_query = monitor_query
+
+    templates = Jinja2Templates(directory=str(WEB_ROOT / "templates"))
+    app.mount("/static", StaticFiles(directory=str(WEB_ROOT / "static")), name="static")
+    template_suffix = ".en" if cfg.ui_language == "en" else ""
+    asset_version = _asset_version(cfg.ui_language)
+
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    def index(request: Request) -> HTMLResponse:
+        return templates.TemplateResponse(
+            request=request,
+            name=f"index{template_suffix}.html",
+            context={
+                "port": cfg.port,
+                "model_mode": cfg.model_mode,
+                "database_name": cfg.database_path.name,
+                "change_reasons": _change_reason_options(cfg.ui_language),
+                "asset_version": asset_version,
+                "ui_language": cfg.ui_language,
+                "test_console_enabled": cfg.enable_test_console,
+            },
+        )
+
+    @app.get("/monitor", response_class=HTMLResponse, include_in_schema=False)
+    def monitor_page(request: Request) -> HTMLResponse:
+        return templates.TemplateResponse(
+            request=request,
+            name=f"monitor{template_suffix}.html",
+            context={
+                "asset_version": asset_version,
+                "ui_language": cfg.ui_language,
+                "test_console_enabled": cfg.enable_test_console,
+            },
+        )
+
+    def require_test_console(request: Request) -> None:
+        if not cfg.enable_test_console:
+            raise HTTPException(404, "local test console is disabled")
+        client_host = request.client.host if request.client else ""
+        if client_host not in {"127.0.0.1", "::1", "testclient"}:
+            raise HTTPException(403, "test console is available only from this machine")
+
+    @app.get("/test-console", response_class=HTMLResponse, include_in_schema=False)
+    def test_console_page(request: Request) -> HTMLResponse:
+        require_test_console(request)
+        return templates.TemplateResponse(
+            request=request,
+            name=f"test_console{template_suffix}.html",
+            context={"asset_version": asset_version, "ui_language": cfg.ui_language},
+        )
+
+    @app.get("/health")
+    def health() -> dict[str, object]:
+        return {
+            "status": "ok",
+            "version": "0.1.0",
+            "model_mode": cfg.model_mode,
+            "ui_language": cfg.ui_language,
+            "schema_version": store.schema_version(),
+            "development_secrets": cfg.development_secrets,
+        }
+
+    @app.get("/api/v1/work-orders")
+    def work_orders() -> list[dict[str, object]]:
+        return [_public_work_order(row) for row in store.list_work_orders(status="APPROVED")]
+
+    def require_agent_token(raw_token: str | None) -> None:
+        if raw_token is None or not hmac.compare_digest(raw_token, cfg.agent_api_token):
+            raise HTTPException(401, "invalid agent tool token")
+
+    @app.post("/api/agent-tools/lookup-employee")
+    def agent_lookup_employee(
+        payload: AgentLookupRequest,
+        x_accessguard_agent_token: str | None = Header(default=None),
+    ) -> dict[str, object]:
+        require_agent_token(x_accessguard_agent_token)
+        result = broker_tools.lookup_employee(payload.employee)
+        return observation(
+            "lookup_employee",
+            ok=result.found and result.active,
+            values=asdict(result),
+            source="directory_db",
+            reason_code=None if result.found and result.active else "EMPLOYEE_NOT_ACTIVE",
+        ).model_dump(mode="json")
+
+    @app.post("/api/agent-tools/get-current-role")
+    def agent_get_current_role(
+        payload: AgentRoleRequest,
+        x_accessguard_agent_token: str | None = Header(default=None),
+    ) -> dict[str, object]:
+        require_agent_token(x_accessguard_agent_token)
+        result = broker_tools.get_current_role(payload.employee, payload.project)
+        return observation(
+            "get_current_role",
+            ok=True,
+            values=asdict(result),
+            source="permission_db",
+        ).model_dump(mode="json")
+
+    @app.post("/api/agent-tools/submit-proposal")
+    def agent_submit_proposal(
+        payload: AgentProposalRequest,
+        x_accessguard_agent_token: str | None = Header(default=None),
+        x_accessguard_request_id: str | None = Header(default=None),
+    ) -> dict[str, object]:
+        require_agent_token(x_accessguard_agent_token)
+        if not x_accessguard_request_id:
+            raise HTTPException(400, "server-issued request id is required")
+        with store.read() as connection:
+            request_row = connection.execute(
+                "SELECT work_order_id FROM requests WHERE request_id=?",
+                (x_accessguard_request_id,),
+            ).fetchone()
+        if request_row is None or str(request_row["work_order_id"]) != payload.work_order_id:
+            raise HTTPException(400, "request and work order binding is invalid")
+        adapter = InProcessAgentTools(
+            broker_tools,
+            store,
+            request_id=x_accessguard_request_id,
+            model_name=cfg.model_name,
+            model_digest=None,
+        )
+        return adapter.call(
+            "submit_proposal",
+            {
+                "work_order_id": payload.work_order_id,
+                "work_order_version": payload.work_order_version,
+                "proposal": payload.proposal.model_dump(mode="json"),
+            },
+        ).model_dump(mode="json")
+
+    @app.post("/api/v1/runs")
+    def run_agent(payload: RunRequest) -> dict[str, object]:
+        row = store.get_work_order(payload.work_order_id)
+        if row is None:
+            raise HTTPException(404, "approved work order not found")
+        try:
+            work_order = verify_approved_work_order(
+                _work_order_from_row(row),
+                HMACApprovalProvenanceVerifier(cfg.approver_signing_key),
+            )
+            change_reason = verify_change_reason(payload.change_reason_code, work_order)
+            normalized = normalize_reason(payload.reason_text)
+            sanitized = sanitize_reason(payload.reason_text)
+        except (
+            WorkOrderVerificationError,
+            ChangeReasonValidationError,
+            ReasonValidationError,
+            ValueError,
+        ) as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+        request_id = f"req-{uuid4().hex}"
+        run_id = f"run-{uuid4().hex}"
+        store.save_request(
+            request_id=request_id,
+            work_order_id=work_order.work_order_id,
+            change_reason_code=change_reason,
+            sanitized_reason=normalized,
+            reason_sha256=sanitized.original_sha256,
+            datamark=sanitized.datamarked_text,
+        )
+        model_name = getattr(model, "model_name", cfg.model_name)
+        model_digest = getattr(model, "model_digest", None)
+        adapter = InProcessAgentTools(
+            broker_tools,
+            store,
+            request_id=request_id,
+            model_name=model_name,
+            model_digest=model_digest,
+        )
+        pipeline = AgentPipeline(
+            ReasonReader(model, prompts),
+            AgentLoop(Proposer(model, prompts), adapter, limits=limits),
+            limits=limits,
+        )
+        try:
+            pipeline_result = pipeline.run(work_order, sanitized)
+        except Exception as exc:
+            raise HTTPException(502, f"model pipeline failed: {exc}") from exc
+
+        analysis = pipeline_result.reason_analysis
+        result = pipeline_result.agent_result
+        store.save_reason_analysis(
+            request_id=request_id,
+            risk_flags=analysis.flags.model_dump(mode="json"),
+            model_name=analysis.model_name,
+            model_digest=analysis.model_digest,
+            raw_response_sha256=analysis.response_sha256,
+        )
+        _persist_run_trace(store, run_id=run_id, request_id=request_id, result=result)
+        return {
+            "request_id": request_id,
+            "run_id": run_id,
+            "status": result.status,
+            "reason_code": result.reason_code,
+            "risk_flags": analysis.flags.model_dump(mode="json"),
+            "budget_used": {
+                "reader_calls": 1,
+                "proposer_calls": result.proposer_calls,
+                "tool_calls": result.tool_calls,
+                "denials": result.denial_count,
+            },
+            "work_order": _public_work_order(row),
+            "change_reason_code": change_reason,
+            "approved_change": {
+                "employee": work_order.employee,
+                "project": work_order.project,
+                "action": work_order.action,
+                "role": work_order.approved_role,
+            },
+            "proposal_id": adapter.last_proposal_id,
+            "proposal": result.proposal.model_dump(mode="json") if result.proposal else None,
+            "precheck": adapter.last_precheck
+            or {"allowed": False, "reason_code": result.reason_code},
+            "observations": [item.model_dump(mode="json") for item in result.observations],
+            "model": {"name": analysis.model_name, "digest": analysis.model_digest},
+        }
+
+    @app.post("/api/v1/session/login")
+    def login(payload: LoginRequest, response: Response) -> dict[str, str]:
+        valid_id = hmac.compare_digest(payload.operator_id, cfg.operator_id)
+        valid_password = hmac.compare_digest(payload.password, cfg.operator_password)
+        if not valid_id or not valid_password:
+            raise HTTPException(401, "invalid operator credentials")
+        session = session_service.create(payload.operator_id)
+        response.set_cookie(
+            SESSION_COOKIE,
+            session.session_token,
+            max_age=8 * 60 * 60,
+            httponly=True,
+            samesite="strict",
+            secure=cfg.cookie_secure,
+            path="/",
+        )
+        return {
+            "operator_id": session.operator_id,
+            "csrf_token": session.csrf_token,
+            "expires_at": session.expires_at,
+        }
+
+    @app.post("/api/v1/proposals/{proposal_id}/confirm")
+    def confirm(
+        proposal_id: str,
+        payload: ConfirmRequest,
+        request: Request,
+        x_csrf_token: str | None = Header(default=None),
+    ) -> dict[str, object]:
+        raw_session = request.cookies.get(SESSION_COOKIE)
+        if not raw_session:
+            raise HTTPException(401, "operator session required")
+        try:
+            session = session_service.validate(
+                raw_session,
+                csrf_token=x_csrf_token,
+                require_csrf=True,
+            )
+            issued = approval_service.issue(
+                proposal_id,
+                session,
+                confirmed_card_hash=payload.card_hash,
+            )
+            committed = commit_service.execute(issued.token, session)
+        except (SessionError, ApprovalError, ValueError) as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+        proposal = store.get_proposal(proposal_id)
+        if proposal is None:
+            raise HTTPException(404, "proposal not found after commit")
+        access = access_service.check(
+            employee=str(proposal["employee"]),
+            project=str(proposal["project"]),
+            required_role=str(proposal["role"]),
+        )
+        return {
+            "decision": "ALLOW" if committed.allowed else "DENY",
+            "reason_code": committed.reason_code,
+            "message": committed.message,
+            "before_role": committed.before_role,
+            "after_role": committed.after_role,
+            "audit_event_id": committed.audit_event_id,
+            "access_http_status": access.status_code,
+            "approval_card_hash": issued.card.card_hash,
+            "approval_expires_at": issued.expires_at,
+        }
+
+    @app.get("/api/v1/proposals/{proposal_id}/approval-card")
+    def approval_card(proposal_id: str, request: Request) -> dict[str, object]:
+        raw_session = request.cookies.get(SESSION_COOKIE)
+        if not raw_session:
+            raise HTTPException(401, "operator session required")
+        try:
+            session = session_service.validate(raw_session)
+            card = approval_service.preview(proposal_id, session)
+        except (SessionError, ApprovalError, ValueError) as exc:
+            raise HTTPException(400, str(exc)) from exc
+        return {**asdict(card), "card_hash": card.card_hash}
+
+    @app.get("/api/v1/access/{employee}/{project}")
+    def check_access(employee: str, project: str, role: str = "viewer") -> JSONResponse:
+        try:
+            decision = access_service.check(
+                employee=employee,
+                project=project,
+                required_role=role,
+            )
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        return JSONResponse(decision.to_dict(), status_code=decision.status_code)
+
+    @app.get("/api/v1/audit-events")
+    def audit_events(limit: int = 20) -> list[dict[str, object]]:
+        safe_limit = max(1, min(limit, 100))
+        with store.read() as connection:
+            rows = connection.execute(
+                "SELECT * FROM audit_events ORDER BY rowid DESC LIMIT ?", (safe_limit,)
+            ).fetchall()
+        events: list[dict[str, object]] = []
+        for row in rows:
+            metadata = json.loads(str(row["metadata_json"]))
+            safe_metadata = {}
+            if "change_reason_code" in metadata:
+                safe_metadata["change_reason_code"] = metadata["change_reason_code"]
+            events.append(
+                {
+                    "decision": row["decision"],
+                    "reason_code": row["reason_code"],
+                    "created_at": row["created_at"],
+                    "metadata": safe_metadata,
+                }
+            )
+        return events
+
+    @app.get("/api/v1/status")
+    def status() -> dict[str, object]:
+        halts = monitor.active_halts()
+        cutoff = utc_iso(utc_now() - timedelta(minutes=5))
+        with store.read() as connection:
+            recent_denials = int(
+                connection.execute(
+                    """
+                    SELECT COUNT(*) FROM audit_events
+                    WHERE decision='DENY' AND created_at >= ?
+                    """,
+                    (cutoff,),
+                ).fetchone()[0]
+            )
+        chain = verify_chain(store)
+        return {
+            "halted": bool(halts),
+            "active_halts": [
+                {
+                    "scope": item["scope"],
+                    "reason": item["reason"],
+                    "activated_at": item["activated_at"],
+                    "expires_at": item["expires_at"],
+                }
+                for item in halts
+            ],
+            "recent_denials": recent_denials,
+            "audit_chain": chain.to_dict(),
+        }
+
+    @app.get("/api/v1/monitor/summary")
+    def monitor_summary(
+        window_seconds: int = Query(default=300, ge=60, le=86_400),
+        event_limit: int = Query(default=20, ge=1, le=50),
+    ) -> dict[str, object]:
+        """Return the dashboard's safe, transactionally consistent projection."""
+
+        return monitor_query.snapshot(
+            window_seconds=window_seconds,
+            event_limit=event_limit,
+        )
+
+    @app.get("/api/v1/test-cases")
+    def test_cases(request: Request) -> dict[str, object]:
+        require_test_console(request)
+        return {
+            "isolated_database": True,
+            "arbitrary_commands": False,
+            "cases": available_cases(),
+        }
+
+    @app.post("/api/v1/test-cases/{case_id}/run")
+    def execute_test_case(case_id: str, request: Request) -> dict[str, object]:
+        require_test_console(request)
+        if case_id not in {item["case_id"] for item in available_cases()}:
+            raise HTTPException(404, "unknown diagnostic case")
+        try:
+            return run_case(case_id, app_factory=create_app, base_settings=cfg)
+        except DiagnosticBusyError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @app.get("/api/v1/traces/{run_id}")
+    def trace(run_id: str) -> dict[str, object]:
+        with store.read() as connection:
+            run_row = connection.execute(
+                "SELECT * FROM agent_runs WHERE run_id=?", (run_id,)
+            ).fetchone()
+            calls = connection.execute(
+                "SELECT * FROM tool_calls WHERE run_id=? ORDER BY sequence", (run_id,)
+            ).fetchall()
+        if run_row is None:
+            raise HTTPException(404, "run not found")
+        return {"run": dict(run_row), "tool_calls": [dict(row) for row in calls]}
+
+    return app
+
+
+def runtime_settings(argv: Sequence[str] | None = None) -> Settings:
+    """Resolve environment settings with an optional UI-language override."""
+
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Run the AccessGuard local service.")
+    parser.add_argument(
+        "--lang",
+        choices=("ko", "en"),
+        help="Web UI language. Overrides ACCESSGUARD_UI_LANGUAGE.",
+    )
+    args = parser.parse_args(argv)
+    settings = Settings()
+    return replace(settings, ui_language=args.lang) if args.lang else settings
+
+
+def run(argv: Sequence[str] | None = None) -> None:
+    """Console entry point used by ``uv run accessguard``."""
+
+    import uvicorn
+
+    settings = runtime_settings(argv)
+    runtime_app = create_app(settings)
+    uvicorn.run(
+        runtime_app,
+        host=settings.host,
+        port=settings.port,
+        reload=False,
+    )

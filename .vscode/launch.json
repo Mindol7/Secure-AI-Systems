@@ -26,6 +26,14 @@
       "request": "launch",
       "program": "${workspaceFolder}/eval/run_eval.py",
       "args": ["--cases", "eval/cases/dev.jsonl", "--condition", "full"]
+    },
+    {
+      "name": "mock_test",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["tests/seams/test_end_to_end.py::test_complete_safe_flow", "-q"],
+      "justMyCode": true
     }
   ]
 }

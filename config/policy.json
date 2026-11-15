@@ -1,10 +1,9 @@
 {
-  "_comment": "⑤⑦ Broker 판정 규칙. precheck.py와 commit.py가 이 파일 하나를 같이 읽습니다. 규칙마다 ID, 조건, 거절 시 행동을 적고, 맞는 규칙이 없으면 거부합니다. 동결 대상입니다.",
+  "_comment": "⑤⑦ Broker 정책 설정. precheck.py와 commit.py는 policy.py의 동일한 순수 함수를 사용합니다. 정확한 employee/project/action/role 일치, 승인 상태, 활성 대상, 현재 권한 검사는 코드로 고정되어 있고 이 파일은 버전과 허용 목록을 동결합니다.",
   "version": 1,
   "default_decision": "deny",
   "allowed_roles": [
     "viewer",
     "editor"
-  ],
-  "rules": []
+  ]
 }

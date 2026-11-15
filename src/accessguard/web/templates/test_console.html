@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="AccessGuard isolated deterministic browser tests" />
+    <title>AccessGuard · 안전 테스트</title>
+    <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}" />
+    <script src="/static/test_console.js?v={{ asset_version }}" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">ISOLATED TEST CONSOLE · ALLOWLIST ONLY</p>
+        <h1><span aria-hidden="true">🧪</span> AccessGuard Tests</h1>
+        <p class="subtitle">고정된 결정적 테스트만 임시 데이터베이스에서 실행합니다.</p>
+      </div>
+      <div class="page-nav" aria-label="페이지 이동">
+        <a class="nav-link" href="/">권한 변경 데모</a>
+        <a class="nav-link" href="/monitor">모니터링</a>
+        <div id="console-health" class="health" role="status" aria-live="polite">
+          <span aria-hidden="true"></span><b>테스트 목록 확인 중</b>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout test-layout">
+      <section class="main-column" aria-label="테스트 실행">
+        <article class="panel">
+          <div class="panel-title">
+            <div>
+              <p class="step">SAFE TEST CASES</p>
+              <h2>테스트 한 개를 선택하세요</h2>
+            </div>
+            <span class="boundary green">TEMP DB</span>
+          </div>
+          <p class="notice">각 실행은 새 임시 SQLite 데이터베이스와 격리된 actor/session을 사용합니다. 실제 데모 데이터, 운영자 계정, 정지 상태는 변경하지 않습니다.</p>
+          <div id="case-grid" class="test-case-grid" aria-busy="true"></div>
+          <p id="catalog-status" class="status-line" role="status" aria-live="polite">서버가 허용한 테스트 목록을 확인하는 중입니다.</p>
+          <button id="run-all" class="primary" type="button" disabled>
+            <span>사용 가능한 안전 테스트 모두 실행</span><span aria-hidden="true">→</span>
+          </button>
+        </article>
+
+        <article id="test-result-panel" class="panel hidden" aria-labelledby="test-result-title">
+          <div class="panel-title">
+            <div>
+              <p class="step">RESULT</p>
+              <h2 id="test-result-title" tabindex="-1">테스트 결과</h2>
+            </div>
+            <span id="test-result-badge" class="badge">—</span>
+          </div>
+          <p id="test-result-summary" class="lead"></p>
+          <dl class="facts result-facts test-result-facts">
+            <div><dt>Case ID</dt><dd id="result-case-id">—</dd></div>
+            <div><dt>Name</dt><dd id="result-name">—</dd></div>
+            <div><dt>Duration</dt><dd id="result-duration">—</dd></div>
+            <div><dt>Assertions</dt><dd id="result-assertion-count">—</dd></div>
+          </dl>
+
+          <div class="data-table-wrap" tabindex="0" aria-label="테스트 검증 결과 표, 좌우로 스크롤할 수 있습니다">
+            <table class="data-table">
+              <caption>서버가 반환한 검증 항목</caption>
+              <thead>
+                <tr>
+                  <th scope="col">검증</th>
+                  <th scope="col">결과</th>
+                  <th scope="col">기대값</th>
+                  <th scope="col">실제값</th>
+                </tr>
+              </thead>
+              <tbody id="assertion-rows"></tbody>
+            </table>
+          </div>
+
+          <section class="monitor test-monitor-snapshot" aria-labelledby="snapshot-title">
+            <div><b id="snapshot-title">격리 실행의 monitor 증거</b></div>
+            <dl id="test-monitor-values" class="mini-list"></dl>
+          </section>
+        </article>
+
+        <article id="batch-panel" class="panel hidden" aria-labelledby="batch-title">
+          <div class="panel-title compact">
+            <div><p class="step">BATCH</p><h2 id="batch-title">전체 실행 요약</h2></div>
+          </div>
+          <p id="batch-summary" class="lead" role="status" aria-live="polite"></p>
+          <div class="data-table-wrap" tabindex="0" aria-label="전체 테스트 실행 결과 표, 좌우로 스크롤할 수 있습니다">
+            <table class="data-table">
+              <caption>이번 브라우저 세션에서 순차 실행한 고정 테스트</caption>
+              <thead><tr><th scope="col">Case</th><th scope="col">결과</th><th scope="col">시간</th></tr></thead>
+              <tbody id="batch-rows"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <aside class="side-column" aria-label="테스트 안전 범위">
+        <article class="panel sticky">
+          <div class="panel-title compact"><div><p class="step">SAFETY SCOPE</p><h2>브라우저 테스트 원칙</h2></div></div>
+          <ol class="layers">
+            <li><b>① 고정 case ID</b><span>임의 명령 없음</span></li>
+            <li><b>② 임시 DB</b><span>실행마다 초기화</span></li>
+            <li><b>③ 격리된 actor</b><span>실제 halt 영향 없음</span></li>
+            <li><b>④ 결정적 검증</b><span>DB·HTTP·audit 비교</span></li>
+            <li><b>⑤ 순차 실행</b><span>동시 테스트 없음</span></li>
+          </ol>
+          <div class="notice privacy-note"><b>입력란이 없는 이유</b><br />브라우저에서 prompt, 파일 경로, 명령 또는 신청 사유를 임의로 전달하지 못하게 합니다.</div>
+          <p class="mode">이 화면은 개발용입니다. 서버에서 명시적으로 활성화되고 localhost에서 접근할 때만 사용하십시오.</p>
+          <p id="run-status" class="status-line" role="status" aria-live="polite">테스트를 선택하면 진행 상태가 여기에 표시됩니다.</p>
+        </article>
+      </aside>
+    </main>
+  </body>
+</html>

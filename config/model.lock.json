@@ -1,6 +1,6 @@
 {
   "_comment": "ML-BOM: 실행에 쓰는 모델과 옵션의 고정 값. 아래 해시는 Ollama registry 정보에서 기록한 값이고, 모델을 내려받은 뒤 scripts/의 모델 검증으로 로컬 파일과 대조해야 합니다. 동결 대상입니다.",
-  "status": "registry 정보만 기록함. 로컬 해시 검증 전",
+  "status": "2026-11-04 로컬 설치 및 manifest/weights/template/params/license SHA-256 검증 완료",
   "model": {
     "ollama_tag": "qwen3:4b-q4_K_M",
     "manifest_sha256": "2bfd38a7daaf4b1037efe517ccb73d1a3bbd4822cf89f1a82be1569050a114e0",
@@ -12,8 +12,8 @@
     "signature": "없음"
   },
   "runtime": {
-    "ollama_version": null,
-    "_comment": "Ollama 버전은 아직 정하지 않았습니다. 정하면 여기에 고정합니다."
+    "ollama_version": "0.40.13",
+    "_comment": "로컬 추론과 아티팩트 검증에 사용한 Ollama 버전입니다."
   },
   "options": {
     "think": false,

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AccessGuard Mid-check Cards</title>
+    <style>
+      :root{--navy:#11345f;--blue:#24539b;--green:#16755b;--red:#bd3242;--amber:#a56e13;--ink:#172235;--muted:#627187;--line:#d9e1ec;--page:#eef3f8}
+      *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0}body{overflow:hidden;background:radial-gradient(circle at 10% 0,#dbe8f8 0,transparent 34%),var(--page);font-family:Inter,"Noto Sans KR","Malgun Gothic","Segoe UI",sans-serif;color:var(--ink)}
+      main{width:100%;height:100%;padding:64px 76px;display:flex;flex-direction:column}.eyebrow{margin:0 0 14px;color:var(--blue);font-size:18px;font-weight:900;letter-spacing:.14em}.title{margin:0;color:var(--navy);font-size:66px;line-height:1.04;letter-spacing:-.045em}.subtitle{max-width:1300px;margin:22px 0 0;color:var(--muted);font-size:27px;line-height:1.48}.footer{margin-top:auto;padding-top:26px;border-top:1px solid #cbd6e4;display:flex;justify-content:space-between;color:var(--muted);font-size:17px}.accent{color:var(--green)}.red{color:var(--red)}.amber{color:var(--amber)}
+      .hero{flex:1;display:grid;grid-template-columns:1.3fr .7fr;gap:54px;align-items:center}.rule{padding:36px;border:1px solid var(--line);border-radius:26px;background:#fff;box-shadow:0 22px 55px #203d6820}.rule strong{display:block;color:var(--navy);font-size:31px}.rule p{margin:13px 0 0;color:var(--muted);font-size:22px;line-height:1.5}.logo-flow{display:flex;align-items:center;justify-content:center;gap:18px;font-size:62px}.logo-flow b{font-size:24px;color:var(--navy)}.arrow{color:#738298;font-size:40px}
+      .architecture{flex:1;min-height:0;margin-top:25px;padding:18px;border:1px solid var(--line);border-radius:24px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 18px 50px #203d6818}.architecture img{max-width:100%;max-height:100%;object-fit:contain}.chips{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap}.chip{padding:10px 16px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:800;color:var(--navy)}.chip.red{background:#fff1f2;border-color:#efbac1}.chip.green{background:#ecf8f3;border-color:#aad8c9}
+      .repo{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}.url{padding:30px;border:2px solid #9db5d5;border-radius:22px;background:#fff;font-size:27px;font-weight:900;color:var(--blue);word-break:break-all}.tree{padding:28px;border-radius:22px;background:#12233d;color:#eaf2ff;font-family:Consolas,monospace;font-size:20px;line-height:1.62}.tree .dim{color:#9cb1cf}.notice{margin-top:18px;padding:18px 22px;border-left:6px solid var(--amber);border-radius:12px;background:#fff6df;color:#6f541e;font-size:19px;line-height:1.45}
+      .repro{flex:1;display:grid;grid-template-columns:1.05fr .95fr;gap:34px;align-items:stretch;margin-top:28px}.code{padding:30px;border-radius:22px;background:#12233d;color:#edf5ff;font:22px/1.65 Consolas,monospace;white-space:pre-wrap}.checks{display:grid;grid-template-columns:1fr 1fr;gap:18px}.check{padding:24px;border:1px solid var(--line);border-radius:18px;background:#fff}.check b{display:block;color:var(--green);font-size:30px}.check span{display:block;margin-top:8px;color:var(--muted);font-size:18px;line-height:1.35}.honesty{grid-column:1/-1;padding:22px;border-left:6px solid var(--red);border-radius:14px;background:#fff0f2;color:#752a34;font-size:20px;line-height:1.45}
+      .closing{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:24px;align-items:center}.closing section{min-height:260px;padding:32px;border:1px solid var(--line);border-radius:24px;background:#fff;box-shadow:0 18px 42px #203d6814}.closing b{display:block;font-size:42px}.closing h2{margin:16px 0 9px;color:var(--navy);font-size:28px}.closing p{margin:0;color:var(--muted);font-size:20px;line-height:1.45}.thanks{text-align:center;margin-top:28px;color:var(--navy);font-size:30px;font-weight:900}
+    </style>
+  </head>
+  <body>
+    <main id="card"></main>
+    <script>
+      const scene=new URLSearchParams(location.search).get("scene")||"title";
+      const card=document.querySelector("#card");
+      const footer=`<footer class="footer"><span>Team DFAI · Secure AI Systems 2026-2</span><span>Mid-check · 2026-11</span></footer>`;
+      const scenes={
+        title:`<div class="hero"><div><p class="eyebrow">SECURE AI SYSTEMS · MID-CHECK</p><h1 class="title">AccessGuard</h1><p class="subtitle">A local AI assistant for employee access requests.<br><b class="accent">The model proposes. The Broker decides.</b></p><div class="notice">Repository: github.com/Mindol7/Secure-AI-Systems<br>Demonstration source: local working tree based on this repository.</div></div><div class="rule"><div class="logo-flow"><span>🧾</span><span class="arrow">→</span><span>🤖</span><span class="arrow">→</span><span>🛡️</span></div><strong>One security rule</strong><p>Model output carries no execution authority. Only deterministic code can commit a permission change.</p></div></div>${footer}`,
+        architecture:`<p class="eyebrow">ARCHITECTURE · TRUST BOUNDARIES</p><h1 class="title" style="font-size:48px">Two boundaries, one execution authority</h1><div class="chips"><span class="chip red">TB1 · untrusted reason_text</span><span class="chip">Model · proposal only</span><span class="chip green">TB2 · Broker-only commit</span></div><div class="architecture"><img src="/assets/AccessGuard_architecture.png" alt="AccessGuard architecture"></div>${footer}`,
+        repository:`<p class="eyebrow">REPOSITORY · WORKING SLICE</p><h1 class="title" style="font-size:50px">A narrow end-to-end path, split by authority</h1><div class="repo"><div><div class="url">https://github.com/Mindol7/Secure-AI-Systems</div><div class="notice">The recording demonstrates the current local working tree. Commit and push are separate release steps.</div></div><div class="tree"><span class="dim">src/accessguard/</span><br>├─ input/ <span class="dim"># verify + sanitize</span><br>├─ agent/ <span class="dim"># read + propose</span><br>├─ broker/ <span class="dim"># pre-check + commit</span><br>├─ approval/ <span class="dim"># operator + token</span><br>├─ audit/ <span class="dim"># hash chain</span><br>├─ monitor/ <span class="dim"># halt + read model</span><br>└─ testconsole/ <span class="dim"># isolated diagnostics</span></div></div>${footer}`,
+        reproduce:`<p class="eyebrow">REPRODUCIBILITY · NEXT STEP</p><h1 class="title" style="font-size:50px">Repeat the working slice, then measure the real model</h1><div class="repro"><div class="code">cd /home/chk6085/class/Secure-AI-Systems
+uv sync --locked
+export ACCESSGUARD_ENABLE_TEST_CONSOLE=true
+uv run accessguard
+
+uv run ruff check .
+uv run lint-imports
+uv run pytest -q</div><div class="checks"><div class="check"><b>41 PASS</b><span>Automated checks in the current local tree</span></div><div class="check"><b>2 / 2</b><span>Import-boundary contracts kept</span></div><div class="check"><b>5 / 5</b><span>Fixed browser diagnostics passed</span></div><div class="check"><b>0</b><span>Arbitrary commands accepted by the test console</span></div><div class="honesty"><b>Scope statement</b><br>This mid-check demonstrates a working security slice with deterministic diagnostic cases. It is not a measured evaluation of Qwen or the final defence.</div></div></div>${footer}`,
+        closing:`<p class="eyebrow">MID-CHECK SUMMARY</p><h1 class="title" style="font-size:50px">Initial defence is working at the authority boundary</h1><div class="closing"><section><b>🤖</b><h2>Model can be wrong</h2><p>Unsafe text and unsafe proposals are expected failure modes.</p></section><section><b>🛡️</b><h2>Broker owns authority</h2><p>Target, role, version, token and current state are re-checked.</p></section><section><b>🔗</b><h2>Evidence is visible</h2><p>DB state, HTTP access, audit integrity and halt state are inspected.</p></section></div><div class="thanks">Thank you</div>${footer}`
+      };
+      card.innerHTML=scenes[scene]||scenes.title;
+    </script>
+  </body>
+</html>

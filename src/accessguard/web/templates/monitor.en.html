@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="AccessGuard read-only operational monitoring" />
+    <title>AccessGuard · Monitoring</title>
+    <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}" />
+    <script src="/static/monitor.en.js?v={{ asset_version }}" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">READ-ONLY OPERATIONS · MONITOR</p>
+        <h1><span aria-hidden="true">📊</span> AccessGuard Monitor</h1>
+        <p class="subtitle">Inspect proposals, commit decisions, halt status, and the audit chain in one view.</p>
+      </div>
+      <div class="page-nav" aria-label="Page navigation">
+        <a class="nav-link" href="/">Access change demo</a>
+        {% if test_console_enabled %}
+        <a class="nav-link" href="/test-console">Safety tests</a>
+        {% endif %}
+        <div id="service-health" class="health" role="status" aria-live="polite">
+          <span aria-hidden="true"></span><b>Checking status</b>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout monitor-layout">
+      <section class="main-column" aria-label="Operational metrics">
+        <article class="panel">
+          <div class="panel-title">
+            <div>
+              <p class="step">SERVICE</p>
+              <h2>Current service status</h2>
+            </div>
+            <span id="service-badge" class="boundary amber">CHECKING</span>
+          </div>
+          <div class="monitor-summary-grid">
+            <section class="metric-card">
+              <span class="metric-label">Service</span>
+              <strong id="service-state" class="metric-value">—</strong>
+              <small id="service-state-note" class="metric-meta">Waiting for server response</small>
+            </section>
+            <section class="metric-card">
+              <span class="metric-label">Active halts</span>
+              <strong id="active-halts" class="metric-value">—</strong>
+              <small class="metric-meta">actor/session scope</small>
+            </section>
+            <section class="metric-card">
+              <span class="metric-label">Recent denials · 5 min</span>
+              <strong id="denials-five" class="metric-value">—</strong>
+              <small class="metric-meta">commit-time DENY</small>
+            </section>
+            <section class="metric-card">
+              <span class="metric-label">Recent denials · 1 hour</span>
+              <strong id="denials-hour" class="metric-value">—</strong>
+              <small class="metric-meta">commit-time DENY</small>
+            </section>
+            <section class="metric-card">
+              <span class="metric-label">Audit chain</span>
+              <strong id="audit-chain-state" class="metric-value">—</strong>
+              <small id="audit-chain-note" class="metric-meta">Waiting for verification</small>
+            </section>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-title compact">
+            <div>
+              <p class="step">DECISIONS</p>
+              <h2>Proposal and commit decisions</h2>
+            </div>
+            <span id="window-label" class="boundary green">Window —</span>
+          </div>
+          <div class="result-grid monitor-charts">
+            <section>
+              <h3>Agent proposal</h3>
+              <div class="metric-inline" aria-label="Agent proposal totals">
+                <span><b id="proposal-total">—</b><small>Total</small></span>
+                <span><b id="proposal-ok">—</b><small>Proposed</small></span>
+                <span><b id="proposal-aborted">—</b><small>Aborted</small></span>
+                <span><b id="proposal-denials">—</b><small>Pre-check denials</small></span>
+              </div>
+              <div id="proposal-bar" class="stacked-bar" role="img" aria-label="Proposed and aborted ratio">
+                <span class="bar-segment proposed"></span>
+                <span class="bar-segment aborted"></span>
+              </div>
+              <p class="chart-legend"><span><i class="legend-key proposed"></i>Proposed</span><span><i class="legend-key aborted"></i>Aborted</span></p>
+            </section>
+            <section>
+              <h3>Broker commit</h3>
+              <div class="metric-inline" aria-label="Broker commit totals">
+                <span><b id="commit-allow">—</b><small>ALLOW</small></span>
+                <span><b id="commit-deny">—</b><small>DENY</small></span>
+                <span><b id="commit-halt">—</b><small>HALT</small></span>
+                <span><b id="commit-clear">—</b><small>CLEAR</small></span>
+              </div>
+              <div id="commit-bar" class="stacked-bar" role="img" aria-label="Commit decision ratio">
+                <span class="bar-segment allow"></span>
+                <span class="bar-segment deny"></span>
+                <span class="bar-segment halt"></span>
+                <span class="bar-segment clear"></span>
+              </div>
+              <p class="chart-legend"><span><i class="legend-key allow"></i>ALLOW</span><span><i class="legend-key deny"></i>DENY</span><span><i class="legend-key halt"></i>HALT</span><span><i class="legend-key clear"></i>CLEAR</span></p>
+            </section>
+          </div>
+          <p class="notice monitor-note">Agent pre-check rejections and Broker commit-time DENY decisions are different metrics.</p>
+        </article>
+
+        <article class="panel">
+          <div class="panel-title">
+            <div>
+              <p class="step">RECENT EVENTS</p>
+              <h2>Recent decision records</h2>
+            </div>
+          </div>
+          <div class="data-table-wrap" tabindex="0" aria-label="Recent decision records; scroll horizontally if needed">
+            <table class="data-table">
+              <caption>Recent decisions excluding raw request reasons and secrets</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Time</th>
+                  <th scope="col">Stage</th>
+                  <th scope="col">Decision</th>
+                  <th scope="col">Reason</th>
+                </tr>
+              </thead>
+              <tbody id="event-rows">
+                <tr><td colspan="4" class="empty-state">Loading records.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <aside class="side-column" aria-label="Monitor controls and summary">
+        <article class="panel sticky">
+          <div class="panel-title compact">
+            <div>
+              <p class="step">LIVE VIEW</p>
+              <h2>Read-only monitoring</h2>
+            </div>
+          </div>
+          <p class="lead">This page only reads state. It cannot change permissions, halt state, or audit records.</p>
+          <div class="refresh-controls">
+            <button id="refresh-monitor" class="secondary" type="button">Refresh now</button>
+            <label class="toggle-label"><input id="auto-refresh" type="checkbox" checked /> Auto-refresh every 5 seconds</label>
+          </div>
+          <p id="refresh-status" class="status-line" role="status" aria-live="polite">Loading the first snapshot.</p>
+          <p class="mode">Last updated: <time id="generated-at">—</time></p>
+
+          <section class="monitor top-reasons">
+            <div><b>Top reason codes</b><span id="reason-count" class="boundary green">0</span></div>
+            <ol id="reason-list" class="reason-list">
+              <li class="empty-state">Waiting for data</li>
+            </ol>
+          </section>
+
+          <div class="notice privacy-note">
+            <b>Hidden information</b><br />Raw request reasons, full model output, approval tokens, session identifiers, and secrets
+          </div>
+        </article>
+      </aside>
+    </main>
+  </body>
+</html>

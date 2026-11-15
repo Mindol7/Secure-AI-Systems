@@ -24,3 +24,6 @@ __pycache__/
 # OS 부산물
 .DS_Store
 Thumbs.db
+
+# 개인 VS Code 중단점 상태
+.vscode/breakpoint-groups.json

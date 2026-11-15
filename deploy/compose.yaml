@@ -1,0 +1,53 @@
+name: accessguard
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    init: true
+    read_only: true
+    restart: unless-stopped
+    environment:
+      ACCESSGUARD_DB: /app/data/accessguard.db
+      ACCESSGUARD_HOST: 0.0.0.0
+      ACCESSGUARD_PORT: "8888"
+      OLLAMA_HOST: http://ollama:11434
+      ACCESSGUARD_MODEL_MODE: ollama
+      APPROVAL_HMAC_KEY: ${APPROVAL_HMAC_KEY:?set in .env}
+      APPROVER_SIGNING_KEY: ${APPROVER_SIGNING_KEY:?set in .env}
+      ACCESSGUARD_AGENT_API_TOKEN: ${ACCESSGUARD_AGENT_API_TOKEN:?set in .env}
+      ACCESSGUARD_OPERATOR_PASSWORD: ${ACCESSGUARD_OPERATOR_PASSWORD:?set in .env}
+    ports:
+      - "${ACCESSGUARD_BIND_IP:-127.0.0.1}:8888:8888"
+    volumes:
+      - accessguard-data:/app/data
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      ollama:
+        condition: service_healthy
+    networks: [private]
+
+  ollama:
+    image: ${OLLAMA_IMAGE:?set an Ollama image pinned by digest}
+    restart: unless-stopped
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [private]
+
+networks:
+  private:
+    internal: true
+
+volumes:
+  accessguard-data:
+  ollama-data:

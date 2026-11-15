@@ -4,3 +4,12 @@
 - 자기 DB 연결을 열지 않습니다. commit.py의 연결을 받아 같은 트랜잭션에서 씁니다.
 - 사슬 검증은 scripts/에서 합니다.
 """
+
+from .chain import AuditIntegrityError, ChainVerification, append_event, verify_chain
+
+__all__ = [
+    "AuditIntegrityError",
+    "ChainVerification",
+    "append_event",
+    "verify_chain",
+]

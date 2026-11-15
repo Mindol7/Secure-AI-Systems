@@ -1,0 +1,7 @@
+{
+  "name": "full",
+  "description": "Full deterministic broker, one-use approval, atomic audit, and monitor.",
+  "enforce_broker": true,
+  "require_operator_confirmation": true,
+  "audit_chain": true
+}

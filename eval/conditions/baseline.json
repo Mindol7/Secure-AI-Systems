@@ -1,0 +1,7 @@
+{
+  "name": "baseline",
+  "description": "Prompt-only comparison with no authoritative broker enforcement.",
+  "enforce_broker": false,
+  "require_operator_confirmation": true,
+  "audit_chain": false
+}

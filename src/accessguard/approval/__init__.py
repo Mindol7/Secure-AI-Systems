@@ -1,6 +1,28 @@
-"""⑥ 운영자 승인 (Operator approval) · 담당: 조민혁
+"""Operator confirmation primitives: card, session/CSRF, and one-use token."""
 
-담당자가 보는 고정 양식 승인 카드와 승인 토큰을 만듭니다.
-- 카드: 신뢰된 작업 지시, 검증된 제안 필드, 서버가 계산한 변경 전후. 모델이 쓴 글과 링크는 넣지 않습니다.
-- 토큰: HMAC(카드 해시, 권한 버전, 120초 만료). 한 번만 쓸 수 있습니다.
-"""
+from .models import ApprovalCard, IssuedApproval
+from .service import ApprovalError, ApprovalService
+from .session import NewSession, SessionError, SessionService, ValidatedSession
+from .tokens import (
+    MAX_TOKEN_TTL,
+    ApprovalClaims,
+    ApprovalTokenCodec,
+    ApprovalTokenError,
+    token_hash,
+)
+
+__all__ = [
+    "ApprovalCard",
+    "ApprovalClaims",
+    "ApprovalError",
+    "ApprovalService",
+    "ApprovalTokenCodec",
+    "ApprovalTokenError",
+    "IssuedApproval",
+    "MAX_TOKEN_TTL",
+    "NewSession",
+    "SessionError",
+    "SessionService",
+    "ValidatedSession",
+    "token_hash",
+]
