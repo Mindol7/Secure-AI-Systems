@@ -1,0 +1,19 @@
+{
+  "title": "AccessGuard Mid-check v2",
+  "language": "en",
+  "resolution": "1920x1080",
+  "fps": 30,
+  "total_seconds": 290,
+  "scenes": [
+    {"name": "01_title", "duration": 16},
+    {"name": "02_channels", "duration": 36},
+    {"name": "03_architecture", "duration": 44},
+    {"name": "04_action_surface", "duration": 28},
+    {"name": "05_normal_input", "duration": 22},
+    {"name": "06_normal_result", "duration": 36},
+    {"name": "07_canary_live", "duration": 30},
+    {"name": "08_canary_evidence", "duration": 38},
+    {"name": "09_monitor", "duration": 22},
+    {"name": "10_reproduce", "duration": 18}
+  ]
+}
