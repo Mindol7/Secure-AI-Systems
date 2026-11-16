@@ -2,7 +2,7 @@
 
 Target length: **4 minutes 50 seconds**  
 Recording format: one continuous WAV file, 48 kHz, with roughly one second of silence at the beginning and end.  
-Speaking style: calm and clear, about 145–150 words per minute.
+Speaking style: calm and clear, about 150–155 words per minute, following the scene timings.
 
 ## Scene 1 — Introduction
 
