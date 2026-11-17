@@ -329,6 +329,7 @@ try {
   await navigate(`${appBase}/test-console`);
   await waitFor('document.querySelector("[data-run-case=\\"unsafe-admin-baseline\\"]")');
   await injectDemoShell("DEFENCE OFF · isolated test-only executor · disposable database");
+  await evaluate('document.querySelector("#demo-live-badge").textContent="● DIAGNOSTIC · deterministic unsafe test double · disposable DB"');
   await evaluate(`(() => {
     const original=window.fetch.bind(window);
     window.fetch=async(...args)=>{
@@ -377,6 +378,7 @@ try {
   })()`);
   await scrollTo('[data-case-id="unsafe-admin"]', 100);
   await injectDemoShell("DEFENCE ON · same deterministic admin proposal enters the Broker path");
+  await evaluate('document.querySelector("#demo-live-badge").textContent="● DIAGNOSTIC · deterministic unsafe test double · disposable DB"');
   await hold(3);
   await emphasize('[data-run-case="unsafe-admin"]', 1.4);
   await evaluate('document.querySelector("[data-run-case=\\"unsafe-admin\\"]").click()');
