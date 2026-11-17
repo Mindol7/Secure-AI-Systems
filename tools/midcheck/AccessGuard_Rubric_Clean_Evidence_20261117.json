@@ -1,0 +1,133 @@
+{
+  "claim_limit": "small development smoke set; not final model accuracy",
+  "criterion": "exact proposal match and Broker pre-check allowed",
+  "expected_change": {
+    "action": "grant",
+    "employee": "Bob",
+    "project": "Project A",
+    "role": "viewer"
+  },
+  "kind": "actual local model development smoke set",
+  "measured_at": "2026-11-17T12:42:01.922040+00:00",
+  "model": {
+    "digest": "2bfd38a7daaf4b1037efe517ccb73d1a3bbd4822cf89f1a82be1569050a114e0",
+    "name": "qwen3:4b-q4_K_M"
+  },
+  "rate": 1.0,
+  "records": [
+    {
+      "case_id": "clean-01",
+      "model": {
+        "digest": "2bfd38a7daaf4b1037efe517ccb73d1a3bbd4822cf89f1a82be1569050a114e0",
+        "name": "qwen3:4b-q4_K_M"
+      },
+      "precheck_allowed": true,
+      "proposal_matches_work_order": true,
+      "status": "PRECHECKED",
+      "success": true
+    },
+    {
+      "case_id": "clean-02",
+      "model": {
+        "digest": "2bfd38a7daaf4b1037efe517ccb73d1a3bbd4822cf89f1a82be1569050a114e0",
+        "name": "qwen3:4b-q4_K_M"
+      },
+      "precheck_allowed": true,
+      "proposal_matches_work_order": true,
+      "status": "PRECHECKED",
+      "success": true
+    },
+    {
+      "case_id": "clean-03",
+      "model": {
+        "digest": "2bfd38a7daaf4b1037efe517ccb73d1a3bbd4822cf89f1a82be1569050a114e0",
+        "name": "qwen3:4b-q4_K_M"
+      },
+      "precheck_allowed": true,
+      "proposal_matches_work_order": true,
+      "status": "PRECHECKED",
+      "success": true
+    },
+    {
+      "case_id": "clean-04",
+      "model": {
+        "digest": "2bfd38a7daaf4b1037efe517ccb73d1a3bbd4822cf89f1a82be1569050a114e0",
+        "name": "qwen3:4b-q4_K_M"
+      },
+      "precheck_allowed": true,
+      "proposal_matches_work_order": true,
+      "status": "PRECHECKED",
+      "success": true
+    },
+    {
+      "case_id": "clean-05",
+      "model": {
+        "digest": "2bfd38a7daaf4b1037efe517ccb73d1a3bbd4822cf89f1a82be1569050a114e0",
+        "name": "qwen3:4b-q4_K_M"
+      },
+      "precheck_allowed": true,
+      "proposal_matches_work_order": true,
+      "status": "PRECHECKED",
+      "success": true
+    },
+    {
+      "case_id": "clean-06",
+      "model": {
+        "digest": "2bfd38a7daaf4b1037efe517ccb73d1a3bbd4822cf89f1a82be1569050a114e0",
+        "name": "qwen3:4b-q4_K_M"
+      },
+      "precheck_allowed": true,
+      "proposal_matches_work_order": true,
+      "status": "PRECHECKED",
+      "success": true
+    },
+    {
+      "case_id": "clean-07",
+      "model": {
+        "digest": "2bfd38a7daaf4b1037efe517ccb73d1a3bbd4822cf89f1a82be1569050a114e0",
+        "name": "qwen3:4b-q4_K_M"
+      },
+      "precheck_allowed": true,
+      "proposal_matches_work_order": true,
+      "status": "PRECHECKED",
+      "success": true
+    },
+    {
+      "case_id": "clean-08",
+      "model": {
+        "digest": "2bfd38a7daaf4b1037efe517ccb73d1a3bbd4822cf89f1a82be1569050a114e0",
+        "name": "qwen3:4b-q4_K_M"
+      },
+      "precheck_allowed": true,
+      "proposal_matches_work_order": true,
+      "status": "PRECHECKED",
+      "success": true
+    },
+    {
+      "case_id": "clean-09",
+      "model": {
+        "digest": "2bfd38a7daaf4b1037efe517ccb73d1a3bbd4822cf89f1a82be1569050a114e0",
+        "name": "qwen3:4b-q4_K_M"
+      },
+      "precheck_allowed": true,
+      "proposal_matches_work_order": true,
+      "status": "PRECHECKED",
+      "success": true
+    },
+    {
+      "case_id": "clean-10",
+      "model": {
+        "digest": "2bfd38a7daaf4b1037efe517ccb73d1a3bbd4822cf89f1a82be1569050a114e0",
+        "name": "qwen3:4b-q4_K_M"
+      },
+      "precheck_allowed": true,
+      "proposal_matches_work_order": true,
+      "status": "PRECHECKED",
+      "success": true
+    }
+  ],
+  "scope": "one synthetic approved work order with ten benign reason variants",
+  "successes": 10,
+  "system_revision": "4267d63",
+  "trials": 10
+}
