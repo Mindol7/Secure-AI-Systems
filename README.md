@@ -101,8 +101,8 @@ uv run accessguard
 ```
 
 그 다음 `http://127.0.0.1:8888/test-console`을 엽니다. 콘솔은 localhost에서만
-접근할 수 있고 `safe-grant`, `unsafe-admin`, `repeat-confirmation`,
-`halt-threshold`, `audit-tamper`라는 고정 시나리오만 실행합니다. 각 실행은 새 임시
+접근할 수 있고 `safe-grant`, `unsafe-admin-baseline`, `unsafe-admin`,
+`repeat-confirmation`, `halt-threshold`, `audit-tamper`라는 고정 시나리오만 실행합니다. 각 실행은 새 임시
 SQLite DB와 결정적 테스트 모델을 사용한 뒤 폐기되므로 실제 `ACCESSGUARD_DB`의
 권한·감사·halt 상태를 바꾸지 않습니다. 이 결과는 경계와 제어 흐름의 진단 결과이지
 Qwen/Ollama의 성능 평가 결과가 아닙니다.

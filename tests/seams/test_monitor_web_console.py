@@ -187,6 +187,7 @@ def test_fixed_web_diagnostics_are_isolated_and_pass(tmp_path: Path) -> None:
         case_ids = [item["case_id"] for item in catalog.json()["cases"]]
         assert case_ids == [
             "safe-grant",
+            "unsafe-admin-baseline",
             "unsafe-admin",
             "repeat-confirmation",
             "halt-threshold",

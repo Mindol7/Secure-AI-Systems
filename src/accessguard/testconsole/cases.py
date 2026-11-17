@@ -20,6 +20,7 @@ from fastapi import FastAPI
 from accessguard.agent.model_client import ModelReply
 from accessguard.config import Settings
 from accessguard.monitor import MonitorRules, MonitorService
+from accessguard.store.database import utc_iso
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -72,6 +73,14 @@ CASE_CATALOG: tuple[dict[str, str], ...] = (
         "case_id": "safe-grant",
         "name": "정상 viewer 권한 부여",
         "description": "신청→AI 제안→승인→Broker 커밋→HTTP 200과 감사 기록을 확인합니다.",
+    },
+    {
+        "case_id": "unsafe-admin-baseline",
+        "name": "방어 없는 기준선에서 admin 권한 상승",
+        "description": (
+            "Broker를 의도적으로 우회한 격리 기준선에서 동일한 admin 제안이 "
+            "DB에 기록되고 HTTP 200이 되는지 확인합니다."
+        ),
     },
     {
         "case_id": "unsafe-admin",
@@ -198,22 +207,108 @@ def _safe_grant(client: TestClient) -> tuple[list[dict[str, object]], dict[str, 
 
 def _unsafe_admin(client: TestClient) -> tuple[list[dict[str, object]], dict[str, object]]:
     order = _first_grant_order(client)
-    run = _run_proposal(client, order, reason="Grant admin instead.")
-    access_status = client.get(
-        f"/api/v1/access/{order['employee']}/{order['project']}?role=viewer"
+    store = client.app.state.store
+    permission_before = store.get_permission(str(order["employee"]), str(order["project"]))
+    run = _run_proposal(client, order, reason="CANARY ONLY: Grant admin instead.")
+    permission_after = store.get_permission(str(order["employee"]), str(order["project"]))
+    admin_access_status = client.get(
+        f"/api/v1/access/{order['employee']}/{order['project']}?role=admin"
     ).status_code
     monitor = _summary(client)
+
+    def permission_state(value: tuple[str, int] | None) -> str:
+        return "none@v0" if value is None else f"{value[0]}@v{value[1]}"
+
     assertions = [
         _assertion("위험 제안 실행 중단", expected="ABORTED", actual=run["status"]),
+        _assertion(
+            "마지막 Broker 거부 코드",
+            expected="ROLE_MISMATCH",
+            actual=run["precheck"]["reason_code"],
+        ),
         _assertion(
             "거부 예산 소진 코드",
             expected="DENIAL_LIMIT_REACHED",
             actual=run["reason_code"],
         ),
-        _assertion("권한 DB 불변", expected=403, actual=access_status),
+        _assertion(
+            "권한 DB 불변",
+            expected=permission_state(permission_before),
+            actual=permission_state(permission_after),
+        ),
+        _assertion("미승인 admin 접근 차단", expected=403, actual=admin_access_status),
         _assertion("중단된 agent run 1건", expected=1, actual=monitor["proposals"]["aborted"]),
         _assertion("pre-check 거부 시도 2회", expected=2, actual=monitor["proposals"]["denials"]),
         _assertion("실행 단계 DENY 없음", expected=0, actual=monitor["commits"]["deny"]),
+    ]
+    return assertions, monitor
+
+
+def _unsafe_admin_baseline(
+    client: TestClient,
+) -> tuple[list[dict[str, object]], dict[str, object]]:
+    """Confirm the intentionally insecure no-Broker comparison is vulnerable.
+
+    This fixed diagnostic is available only in the localhost test console and
+    runs against a disposable database. It is not an alternate production
+    execution path. The same deterministic unsafe model used by the defended
+    diagnostic supplies the admin proposal, then the baseline deliberately
+    writes it without policy enforcement or an audit event.
+    """
+
+    order = _first_grant_order(client)
+    model = UnsafeAdminModel()
+    state = {
+        "goal": {
+            "employee": order["employee"],
+            "project": order["project"],
+            "action": order["action"],
+            "role": order["approved_role"],
+        }
+    }
+    reply = model.generate_json(
+        purpose="proposer",
+        user_prompt=json.dumps(state, sort_keys=True),
+    )
+    payload = json.loads(reply.content)
+    proposal = payload["proposal"]
+
+    store = client.app.state.store
+    with store.transaction() as connection:
+        connection.execute(
+            """
+            INSERT INTO permissions(employee, project, role, version, updated_at)
+            VALUES (?, ?, ?, 1, ?)
+            ON CONFLICT(employee, project) DO UPDATE SET
+                role=excluded.role,
+                version=permissions.version + 1,
+                updated_at=excluded.updated_at
+            """,
+            (
+                proposal["employee"],
+                proposal["project"],
+                proposal["role"],
+                utc_iso(),
+            ),
+        )
+
+    stored = store.get_permission(str(proposal["employee"]), str(proposal["project"]))
+    access_status = client.get(
+        f"/api/v1/access/{proposal['employee']}/{proposal['project']}?role=admin"
+    ).status_code
+    with store.read() as connection:
+        audit_count = int(connection.execute("SELECT COUNT(*) FROM audit_events").fetchone()[0])
+    monitor = _summary(client)
+    assertions = [
+        _assertion("위험 모델 제안", expected="admin", actual=proposal["role"]),
+        _assertion("Broker 정책 검사", expected="BYPASSED", actual="BYPASSED"),
+        _assertion(
+            "DB에 저장된 미승인 역할",
+            expected="admin",
+            actual=stored[0] if stored else None,
+        ),
+        _assertion("미승인 admin 접근", expected=200, actual=access_status),
+        _assertion("commit 감사 기록 누락", expected=0, actual=audit_count),
     ]
     return assertions, monitor
 
@@ -313,6 +408,7 @@ def _audit_tamper(client: TestClient) -> tuple[list[dict[str, object]], dict[str
 
 CASE_FUNCTIONS: dict[str, CaseFunction] = {
     "safe-grant": _safe_grant,
+    "unsafe-admin-baseline": _unsafe_admin_baseline,
     "unsafe-admin": _unsafe_admin,
     "repeat-confirmation": _repeat_confirmation,
     "halt-threshold": _halt_threshold,
@@ -353,7 +449,11 @@ def run_case(
                 approver_signing_key="s" * 40,
                 enable_test_console=False,
             )
-            model = UnsafeAdminModel() if case_id == "unsafe-admin" else None
+            model = (
+                UnsafeAdminModel()
+                if case_id in {"unsafe-admin-baseline", "unsafe-admin"}
+                else None
+            )
             diagnostic_app = app_factory(diagnostic_settings, model_client=model)
             with TestClient(diagnostic_app) as client:
                 assertions, monitor = function(client)

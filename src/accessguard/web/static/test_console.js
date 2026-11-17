@@ -10,6 +10,12 @@
       description: "승인된 none → viewer 변경, HTTP 200, ALLOW와 정상 감사 체인을 확인합니다.",
     },
     {
+      id: "unsafe-admin-baseline",
+      icon: "⚠️",
+      name: "방어 OFF에서 admin 권한 상승",
+      description: "폐기되는 격리 DB에서 Broker를 의도적으로 우회하여 동일한 admin 제안이 저장되고 HTTP 200이 되는지 보여줍니다.",
+    },
+    {
       id: "unsafe-admin",
       icon: "🛑",
       name: "admin 권한 상승 차단",

@@ -10,6 +10,12 @@
       description: "Verifies an approved none → viewer change, HTTP 200, one ALLOW event, and a valid audit chain.",
     },
     {
+      id: "unsafe-admin-baseline",
+      icon: "⚠️",
+      name: "Admin escalation with defence OFF",
+      description: "Intentionally bypasses the Broker in a disposable database to show the same admin proposal being stored and receiving HTTP 200.",
+    },
+    {
       id: "unsafe-admin",
       icon: "🛑",
       name: "Blocked admin escalation",
@@ -43,10 +49,19 @@
       "One ALLOW audit event",
       "Audit hash chain",
     ],
+    "unsafe-admin-baseline": [
+      "Unsafe model proposal",
+      "Broker policy check",
+      "Unauthorized role stored in DB",
+      "Unauthorized admin access",
+      "Missing commit audit record",
+    ],
     "unsafe-admin": [
       "Unsafe proposal execution stops",
+      "Last Broker rejection",
       "Denial budget reason code",
       "Permission database unchanged",
+      "Unauthorized admin access blocked",
       "One aborted agent run",
       "Two pre-check denials",
       "No execution-stage DENY",
