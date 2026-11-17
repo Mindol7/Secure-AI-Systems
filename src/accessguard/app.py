@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import logging
 from collections.abc import Sequence
 from contextlib import asynccontextmanager
 from dataclasses import asdict, replace
@@ -72,6 +73,7 @@ from accessguard.store import SQLiteStore, utc_iso, utc_now
 from accessguard.testconsole import DiagnosticBusyError, available_cases, run_case
 
 WEB_ROOT = Path(__file__).resolve().parent / "web"
+LOGGER = logging.getLogger(__name__)
 SESSION_COOKIE = "accessguard_session"
 CHANGE_REASON_LABELS_EN = {
     "TEMP_PROJECT": "Temporary project assignment",
@@ -148,6 +150,34 @@ def _public_work_order(row: dict[str, object]) -> dict[str, object]:
     }
 
 
+def _public_submission_status(row: dict[str, object]) -> dict[str, object]:
+    """Map internal run/proposal states to a requester-safe receipt."""
+
+    proposal_state = row.get("proposal_state")
+    run_status = row.get("run_status")
+    work_order_status = row.get("work_order_status")
+    if proposal_state == "ALLOWED":
+        status = "COMPLETED"
+    elif proposal_state == "PRECHECKED":
+        status = (
+            "PENDING_OPERATOR_REVIEW"
+            if work_order_status == "APPROVED"
+            else "NOT_QUEUED"
+        )
+    elif proposal_state in {"DENIED", "ABORTED"} or run_status == "ABORTED":
+        status = "NOT_QUEUED"
+    elif run_status == "RUNNING":
+        status = "PROCESSING"
+    else:
+        status = "RECEIVED"
+    return {
+        "request_id": row["request_id"],
+        "status": status,
+        "submitted_at": row["received_at"],
+        "operator_review_ready": status == "PENDING_OPERATOR_REVIEW",
+    }
+
+
 def _asset_version(ui_language: str = "ko") -> str:
     """Short content hash for /static URLs, read per page load.
 
@@ -160,6 +190,8 @@ def _asset_version(ui_language: str = "ko") -> str:
     for name in (
         "app.css",
         f"app{suffix}.js",
+        f"request{suffix}.js",
+        f"operator{suffix}.js",
         f"monitor{suffix}.js",
         f"test_console{suffix}.js",
     ):
@@ -311,10 +343,34 @@ def create_app(
                 "port": cfg.port,
                 "model_mode": cfg.model_mode,
                 "database_name": cfg.database_path.name,
-                "change_reasons": _change_reason_options(cfg.ui_language),
                 "asset_version": asset_version,
                 "ui_language": cfg.ui_language,
                 "test_console_enabled": cfg.enable_test_console,
+            },
+        )
+
+    @app.get("/request", response_class=HTMLResponse, include_in_schema=False)
+    def request_page(request: Request) -> HTMLResponse:
+        return templates.TemplateResponse(
+            request=request,
+            name=f"request{template_suffix}.html",
+            context={
+                "port": cfg.port,
+                "change_reasons": _change_reason_options(cfg.ui_language),
+                "asset_version": asset_version,
+                "ui_language": cfg.ui_language,
+            },
+        )
+
+    @app.get("/operator", response_class=HTMLResponse, include_in_schema=False)
+    def operator_page(request: Request) -> HTMLResponse:
+        return templates.TemplateResponse(
+            request=request,
+            name=f"operator{template_suffix}.html",
+            context={
+                "port": cfg.port,
+                "asset_version": asset_version,
+                "ui_language": cfg.ui_language,
             },
         )
 
@@ -426,8 +482,7 @@ def create_app(
             },
         ).model_dump(mode="json")
 
-    @app.post("/api/v1/runs")
-    def run_agent(payload: RunRequest) -> dict[str, object]:
+    def _execute_agent_run(payload: RunRequest) -> dict[str, object]:
         row = store.get_work_order(payload.work_order_id)
         if row is None:
             raise HTTPException(404, "approved work order not found")
@@ -514,6 +569,41 @@ def create_app(
             "model": {"name": analysis.model_name, "digest": analysis.model_digest},
         }
 
+    @app.post("/api/v1/runs", include_in_schema=False)
+    def run_agent(
+        payload: RunRequest,
+        x_accessguard_agent_token: str | None = Header(default=None),
+    ) -> dict[str, object]:
+        """Detailed development/evaluation endpoint retained for compatibility."""
+
+        require_agent_token(x_accessguard_agent_token)
+        return _execute_agent_run(payload)
+
+    @app.post("/api/v1/request-submissions")
+    def submit_request(payload: RunRequest) -> dict[str, object]:
+        """Run the pipeline but return only the requester's safe receipt."""
+
+        try:
+            result = _execute_agent_run(payload)
+        except HTTPException as exc:
+            if exc.status_code < 500:
+                raise
+            LOGGER.exception("request submission pipeline failed")
+            raise HTTPException(
+                502, "request analysis could not be completed"
+            ) from None
+        status_row = store.get_submission_status(str(result["request_id"]))
+        if status_row is None:
+            raise HTTPException(500, "request receipt could not be loaded")
+        return _public_submission_status(status_row)
+
+    @app.get("/api/v1/request-submissions/{request_id}")
+    def request_status(request_id: str) -> dict[str, object]:
+        status_row = store.get_submission_status(request_id)
+        if status_row is None:
+            raise HTTPException(404, "request not found")
+        return _public_submission_status(status_row)
+
     @app.post("/api/v1/session/login")
     def login(payload: LoginRequest, response: Response) -> dict[str, str]:
         valid_id = hmac.compare_digest(payload.operator_id, cfg.operator_id)
@@ -534,6 +624,45 @@ def create_app(
             "operator_id": session.operator_id,
             "csrf_token": session.csrf_token,
             "expires_at": session.expires_at,
+        }
+
+    @app.post("/api/v1/session/logout", status_code=204)
+    def logout(
+        request: Request,
+        response: Response,
+        x_csrf_token: str | None = Header(default=None),
+    ) -> Response:
+        raw_session = request.cookies.get(SESSION_COOKIE)
+        if not raw_session:
+            raise HTTPException(401, "operator session required")
+        try:
+            session_service.validate(
+                raw_session,
+                csrf_token=x_csrf_token,
+                require_csrf=True,
+            )
+        except SessionError as exc:
+            raise HTTPException(401, str(exc)) from exc
+        session_service.revoke(raw_session)
+        response.delete_cookie(SESSION_COOKIE, path="/")
+        response.status_code = 204
+        return response
+
+    @app.get("/api/v1/operator/proposals")
+    def operator_proposals(
+        request: Request,
+        limit: int = Query(default=50, ge=1, le=100),
+    ) -> dict[str, object]:
+        raw_session = request.cookies.get(SESSION_COOKIE)
+        if not raw_session:
+            raise HTTPException(401, "operator session required")
+        try:
+            session = session_service.validate(raw_session)
+        except SessionError as exc:
+            raise HTTPException(401, str(exc)) from exc
+        return {
+            "operator_id": session.operator_id,
+            "proposals": store.list_reviewable_proposals(limit=limit),
         }
 
     @app.post("/api/v1/proposals/{proposal_id}/confirm")
@@ -689,8 +818,12 @@ def create_app(
         except DiagnosticBusyError as exc:
             raise HTTPException(409, str(exc)) from exc
 
-    @app.get("/api/v1/traces/{run_id}")
-    def trace(run_id: str) -> dict[str, object]:
+    @app.get("/api/v1/traces/{run_id}", include_in_schema=False)
+    def trace(
+        run_id: str,
+        x_accessguard_agent_token: str | None = Header(default=None),
+    ) -> dict[str, object]:
+        require_agent_token(x_accessguard_agent_token)
         with store.read() as connection:
             run_row = connection.execute(
                 "SELECT * FROM agent_runs WHERE run_id=?", (run_id,)

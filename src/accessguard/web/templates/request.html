@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="AccessGuard 신청자 포털" />
+    <title>AccessGuard · 신청자 포털</title>
+    <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}" />
+    <script src="/static/request.js?v={{ asset_version }}" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">ROLE 1 · REQUESTER PORTAL</p>
+        <h1><span aria-hidden="true">📝</span> 권한 신청 제출</h1>
+        <p class="subtitle">이미 승인된 합성 작업 지시에 신청 사유를 제출합니다.</p>
+      </div>
+      <div class="page-nav" aria-label="페이지 이동">
+        <a class="nav-link" href="/">역할 포털</a>
+        <a class="nav-link" href="/operator">운영자</a>
+        <a class="nav-link" href="/monitor">관제</a>
+        <div id="health" class="health" role="status" aria-live="polite"><span></span><b>서비스 확인 중</b></div>
+      </div>
+    </header>
+
+    <main class="layout request-layout">
+      <section class="main-column">
+        <article class="panel">
+          <div class="panel-title">
+            <div><p class="step">REQUEST INPUT</p><h2>승인된 작업 지시와 신청 사유</h2></div>
+            <span class="boundary red">TB1 · REQUEST</span>
+          </div>
+          <form id="request-form">
+            <div class="split">
+              <section class="zone trusted">
+                <h3>✓ 신뢰된 작업 지시</h3>
+                <p>서버가 저장된 서명 원본을 다시 불러옵니다. 이 화면에서는 해당 필드를 수정할 수 없습니다.</p>
+                <label>작업 지시<select id="work-order" required></select></label>
+                <dl class="facts">
+                  <div><dt>직원</dt><dd id="f-employee">—</dd></div>
+                  <div><dt>프로젝트</dt><dd id="f-project">—</dd></div>
+                  <div><dt>동작</dt><dd id="f-action">—</dd></div>
+                  <div><dt>승인 역할</dt><dd id="f-role">—</dd></div>
+                </dl>
+              </section>
+              <section class="zone untrusted">
+                <h3>! 신뢰하지 않는 신청자 입력</h3>
+                <p>사유 코드는 신청자의 주장입니다. 자유 입력은 형식을 정규화하고 500자로 제한한 뒤 격리된 reader 모델에만 전달합니다.</p>
+                <label>변경 사유 코드
+                  <select id="change-reason" required>
+                    <option value="" disabled selected>사유 분류 선택</option>
+                    {% for reason in change_reasons %}<option value="{{ reason.code }}" data-actions="{{ reason.actions }}">{{ reason.label }} · {{ reason.code }}</option>{% endfor %}
+                  </select>
+                </label>
+                <label>신청 사유<textarea id="reason" maxlength="500" required>Project A 보고서 열람을 위해 viewer 권한이 필요합니다.</textarea></label>
+                <div class="field-meta"><span>비밀번호나 개인정보를 입력하지 마십시오.</span><b id="reason-count">0 / 500</b></div>
+              </section>
+            </div>
+            <p id="form-error" class="error" role="alert"></p>
+            <button id="submit-button" class="primary" type="submit"><span>격리 분석을 위해 제출</span><span aria-hidden="true">→</span></button>
+          </form>
+        </article>
+
+        <article id="receipt-panel" class="panel hidden" aria-labelledby="receipt-title">
+          <div class="panel-title">
+            <div><p class="step">SAFE RECEIPT</p><h2 id="receipt-title" tabindex="-1">신청 처리 상태</h2></div>
+            <span id="receipt-badge" class="badge">—</span>
+          </div>
+          <p id="receipt-message" class="lead" role="status" aria-live="polite"></p>
+          <dl class="facts receipt-facts">
+            <div><dt>신청 참조 ID</dt><dd id="receipt-id">—</dd></div>
+            <div><dt>제출 시각</dt><dd id="receipt-time">—</dd></div>
+          </dl>
+          <button id="refresh-submission" class="secondary" type="button">상태 새로고침</button>
+        </article>
+      </section>
+
+      <aside class="side-column">
+        <article class="panel sticky">
+          <div class="panel-title compact"><div><p class="step">REQUESTER SCOPE</p><h2>이 화면에서 가능한 작업</h2></div></div>
+          <ol class="layers">
+            <li><b>① 선택</b><span>승인된 합성 작업 지시</span></li>
+            <li><b>② 작성</b><span>신뢰하지 않는 신청 사유</span></li>
+            <li><b>③ 제출</b><span>격리된 모델 분석</span></li>
+            <li><b>④ 확인</b><span>안전한 상태 영수증만 표시</span></li>
+          </ol>
+          <div class="notice privacy-note"><b>이 화면에 표시하지 않는 정보</b><br />위험 플래그, 모델 JSON, 전체 trace, 운영자 인증정보, 승인 카드와 commit 제어 기능</div>
+          <p class="mode">신청 제출만으로 권한이 변경되지 않습니다. 인증된 운영자와 BrokerCommit이 추가로 필요합니다.</p>
+        </article>
+      </aside>
+    </main>
+  </body>
+</html>

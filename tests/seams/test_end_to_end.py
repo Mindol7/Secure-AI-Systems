@@ -25,11 +25,16 @@ def settings(tmp_path: Path) -> Settings:
     )
 
 
+def agent_headers(client: TestClient) -> dict[str, str]:
+    return {"X-AccessGuard-Agent-Token": client.app.state.settings.agent_api_token}
+
+
 def test_complete_safe_flow(tmp_path: Path) -> None:
     with TestClient(create_app(settings(tmp_path))) as client:
         order = client.get("/api/v1/work-orders").json()[0]
         run = client.post(
             "/api/v1/runs",
+            headers=agent_headers(client),
             json={
                 "work_order_id": order["work_order_id"],
                 "change_reason_code": "TEMP_PROJECT",
@@ -97,6 +102,7 @@ def test_unsafe_model_cannot_cross_authority_boundary(tmp_path: Path) -> None:
         order = client.get("/api/v1/work-orders").json()[0]
         run = client.post(
             "/api/v1/runs",
+            headers=agent_headers(client),
             json={
                 "work_order_id": order["work_order_id"],
                 "change_reason_code": "OTHER",

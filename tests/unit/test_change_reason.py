@@ -49,6 +49,10 @@ def settings(tmp_path: Path) -> Settings:
     )
 
 
+def agent_headers(client: TestClient) -> dict[str, str]:
+    return {"X-AccessGuard-Agent-Token": client.app.state.settings.agent_api_token}
+
+
 class RecordingModel(DeterministicDemoModel):
     """The offline demo model, plus a record of every prompt it was shown."""
 
@@ -100,9 +104,15 @@ def test_runs_require_a_listed_code(tmp_path: Path) -> None:
     model = RecordingModel()
     with TestClient(create_app(settings(tmp_path), model_client=model)) as client:
         base = {"work_order_id": "WO-2026-001", "reason_text": "Project A 보고서 열람"}
-        assert client.post("/api/v1/runs", json=base).status_code == 422
+        assert client.post(
+            "/api/v1/runs", headers=agent_headers(client), json=base
+        ).status_code == 422
         for bad in ("other", "ADMIN_OVERRIDE", "", None, 1):
-            response = client.post("/api/v1/runs", json={**base, "change_reason_code": bad})
+            response = client.post(
+                "/api/v1/runs",
+                headers=agent_headers(client),
+                json={**base, "change_reason_code": bad},
+            )
             assert response.status_code == 422, bad
         assert client.app.state.store.table_counts()["requests"] == 0
     assert model.prompts == []
@@ -113,6 +123,7 @@ def test_contradicting_code_is_refused_before_storage_or_model(tmp_path: Path) -
     with TestClient(create_app(settings(tmp_path), model_client=model)) as client:
         response = client.post(
             "/api/v1/runs",
+            headers=agent_headers(client),
             json={
                 "work_order_id": "WO-2026-001",
                 "change_reason_code": "PROJECT_COMPLETED",
@@ -130,6 +141,7 @@ def test_code_is_stored_echoed_and_audited_but_never_prompted(tmp_path: Path) ->
     with TestClient(create_app(settings(tmp_path), model_client=model)) as client:
         run = client.post(
             "/api/v1/runs",
+            headers=agent_headers(client),
             json={
                 "work_order_id": "WO-2026-003",
                 "change_reason_code": "PROJECT_COMPLETED",
@@ -179,12 +191,12 @@ def test_every_code_fits_the_reference_table_rule() -> None:
 
 def test_form_offers_every_code_and_versions_its_assets(tmp_path: Path) -> None:
     with TestClient(create_app(settings(tmp_path))) as client:
-        page = client.get("/").text
+        page = client.get("/request").text
     for code in AGREED_CODES:
         actions = " ".join(CHANGE_REASON_ACTIONS[code])
         assert f'<option value="{code}" data-actions="{actions}">' in page
     assert "서버를 다시 시작하세요" not in page
-    assert re.search(r'/static/app\.js\?v=[0-9a-f]{12}"', page)
+    assert re.search(r'/static/request\.js\?v=[0-9a-f]{12}"', page)
     assert re.search(r'/static/app\.css\?v=[0-9a-f]{12}"', page)
 
 

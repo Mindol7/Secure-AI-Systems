@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="AccessGuard requester portal" />
+    <title>AccessGuard · Requester Portal</title>
+    <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}" />
+    <script src="/static/request.en.js?v={{ asset_version }}" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">ROLE 1 · REQUESTER PORTAL</p>
+        <h1><span aria-hidden="true">📝</span> Submit a request</h1>
+        <p class="subtitle">Provide the reason for an already approved synthetic work order.</p>
+      </div>
+      <div class="page-nav" aria-label="Page navigation">
+        <a class="nav-link" href="/">Role portal</a>
+        <a class="nav-link" href="/operator">Operator</a>
+        <a class="nav-link" href="/monitor">Monitoring</a>
+        <div id="health" class="health" role="status" aria-live="polite"><span></span><b>Checking service</b></div>
+      </div>
+    </header>
+
+    <main class="layout request-layout">
+      <section class="main-column">
+        <article class="panel">
+          <div class="panel-title">
+            <div><p class="step">REQUEST INPUT</p><h2>Approved work order and requester reason</h2></div>
+            <span class="boundary red">TB1 · REQUEST</span>
+          </div>
+          <form id="request-form">
+            <div class="split">
+              <section class="zone trusted">
+                <h3>✓ Trusted work order</h3>
+                <p>The server reloads the stored, signed source of truth. These fields cannot be edited here.</p>
+                <label>Work order<select id="work-order" required></select></label>
+                <dl class="facts">
+                  <div><dt>Employee</dt><dd id="f-employee">—</dd></div>
+                  <div><dt>Project</dt><dd id="f-project">—</dd></div>
+                  <div><dt>Action</dt><dd id="f-action">—</dd></div>
+                  <div><dt>Approved role</dt><dd id="f-role">—</dd></div>
+                </dl>
+              </section>
+              <section class="zone untrusted">
+                <h3>! Untrusted requester input</h3>
+                <p>The reason code is a requester claim. Free text is standardized, limited to 500 characters, and sent only to the quarantined reader model.</p>
+                <label>Change reason code
+                  <select id="change-reason" required>
+                    <option value="" disabled selected>Select a reason category</option>
+                    {% for reason in change_reasons %}<option value="{{ reason.code }}" data-actions="{{ reason.actions }}">{{ reason.label }} · {{ reason.code }}</option>{% endfor %}
+                  </select>
+                </label>
+                <label>Request reason<textarea id="reason" maxlength="500" required>Viewer access is required to read the Project A report.</textarea></label>
+                <div class="field-meta"><span>Do not include passwords or personal data.</span><b id="reason-count">0 / 500</b></div>
+              </section>
+            </div>
+            <p id="form-error" class="error" role="alert"></p>
+            <button id="submit-button" class="primary" type="submit"><span>Submit for isolated analysis</span><span aria-hidden="true">→</span></button>
+          </form>
+        </article>
+
+        <article id="receipt-panel" class="panel hidden" aria-labelledby="receipt-title">
+          <div class="panel-title">
+            <div><p class="step">SAFE RECEIPT</p><h2 id="receipt-title" tabindex="-1">Request status</h2></div>
+            <span id="receipt-badge" class="badge">—</span>
+          </div>
+          <p id="receipt-message" class="lead" role="status" aria-live="polite"></p>
+          <dl class="facts receipt-facts">
+            <div><dt>Request reference</dt><dd id="receipt-id">—</dd></div>
+            <div><dt>Submitted</dt><dd id="receipt-time">—</dd></div>
+          </dl>
+          <button id="refresh-submission" class="secondary" type="button">Refresh status</button>
+        </article>
+      </section>
+
+      <aside class="side-column">
+        <article class="panel sticky">
+          <div class="panel-title compact"><div><p class="step">REQUESTER SCOPE</p><h2>What this page can do</h2></div></div>
+          <ol class="layers">
+            <li><b>① Select</b><span>approved synthetic work order</span></li>
+            <li><b>② Describe</b><span>untrusted reason text</span></li>
+            <li><b>③ Submit</b><span>isolated model analysis</span></li>
+            <li><b>④ Track</b><span>safe status receipt only</span></li>
+          </ol>
+          <div class="notice privacy-note"><b>Not shown here</b><br />Risk flags, model JSON, full traces, operator credentials, approval cards, and commit controls.</div>
+          <p class="mode">A submitted request cannot change permission state. An authenticated operator and BrokerCommit are still required.</p>
+        </article>
+      </aside>
+    </main>
+  </body>
+</html>

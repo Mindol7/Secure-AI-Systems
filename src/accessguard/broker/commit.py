@@ -165,6 +165,16 @@ class BrokerCommit:
             )
             if closed.rowcount != 1:
                 raise RuntimeError("proposal changed during locked transaction")
+            # A work order can be submitted more than once before an operator acts.
+            # Once one proposal is committed, every sibling proposal is stale and
+            # must leave the review queue in the same transaction.
+            connection.execute(
+                """UPDATE proposals SET state = 'ABORTED'
+                   WHERE work_order_id = ?
+                     AND proposal_id <> ?
+                     AND state IN ('PROPOSED', 'PRECHECKED')""",
+                (order.work_order_id, proposal.proposal_id),
+            )
             changed = connection.execute(
                 """UPDATE work_orders SET status = 'COMPLETED', version = version + 1
                    WHERE work_order_id = ? AND version = ? AND status = 'APPROVED'""",

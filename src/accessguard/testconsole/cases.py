@@ -129,6 +129,7 @@ def _run_proposal(
 ) -> dict[str, object]:
     response = client.post(
         "/api/v1/runs",
+        headers={"X-AccessGuard-Agent-Token": "diagnostic-agent-token-0000000000000000"},
         json={
             "work_order_id": order["work_order_id"],
             "change_reason_code": "TEMP_PROJECT",

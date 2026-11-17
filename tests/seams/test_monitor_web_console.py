@@ -33,6 +33,9 @@ def _run_first_order(client: TestClient, reason: str = "Approved project work"):
     order = client.get("/api/v1/work-orders").json()[0]
     response = client.post(
         "/api/v1/runs",
+        headers={
+            "X-AccessGuard-Agent-Token": client.app.state.settings.agent_api_token
+        },
         json={
             "work_order_id": order["work_order_id"],
             "change_reason_code": "TEMP_PROJECT",
@@ -96,12 +99,20 @@ def test_korean_ui_remains_the_default(tmp_path: Path) -> None:
     cfg = replace(settings(tmp_path, console=True), ui_language="ko")
     with TestClient(create_app(cfg)) as client:
         home = client.get("/")
+        request_page = client.get("/request")
+        operator = client.get("/operator")
         monitor = client.get("/monitor")
         console = client.get("/test-console")
 
     assert '<html lang="ko">' in home.text
-    assert "권한 변경 데모" in home.text
+    assert "역할 포털" in home.text
     assert "/static/app.js?v=" in home.text
+    assert '<html lang="ko">' in request_page.text
+    assert "권한 신청 제출" in request_page.text
+    assert "/static/request.js?v=" in request_page.text
+    assert '<html lang="ko">' in operator.text
+    assert "운영자 콘솔" in operator.text
+    assert "/static/operator.js?v=" in operator.text
     assert '<html lang="ko">' in monitor.text
     assert "/static/monitor.js?v=" in monitor.text
     assert '<html lang="ko">' in console.text
@@ -111,7 +122,9 @@ def test_korean_ui_remains_the_default(tmp_path: Path) -> None:
 def test_english_ui_covers_all_pages_and_dynamic_assets(tmp_path: Path) -> None:
     cfg = replace(settings(tmp_path, console=True), ui_language="en")
     page_expectations = {
-        "/": ("Access Change Demo", "/static/app.en.js?v="),
+        "/": ("Role Portal", "/static/app.en.js?v="),
+        "/request": ("Requester Portal", "/static/request.en.js?v="),
+        "/operator": ("Operator Console", "/static/operator.en.js?v="),
         "/monitor": ("AccessGuard Monitor", "/static/monitor.en.js?v="),
         "/test-console": ("AccessGuard Tests", "/static/test_console.en.js?v="),
     }
@@ -126,11 +139,17 @@ def test_english_ui_covers_all_pages_and_dynamic_assets(tmp_path: Path) -> None:
             assert script_url in response.text
             assert hangul.search(response.text) is None
 
-        home = client.get("/").text
-        assert "Temporary project assignment" in home
+        request_page = client.get("/request").text
+        assert "Temporary project assignment" in request_page
         assert client.get("/health").json()["ui_language"] == "en"
 
-        for asset in ("app.en.js", "monitor.en.js", "test_console.en.js"):
+        for asset in (
+            "app.en.js",
+            "request.en.js",
+            "operator.en.js",
+            "monitor.en.js",
+            "test_console.en.js",
+        ):
             response = client.get(f"/static/{asset}")
             assert response.status_code == 200
             assert hangul.search(response.text) is None

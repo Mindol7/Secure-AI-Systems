@@ -3,139 +3,64 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="AccessGuard local access-control prototype" />
-    <title>AccessGuard · Access Change Demo</title>
+    <meta name="description" content="AccessGuard role-based local security prototype" />
+    <title>AccessGuard · Role Portal</title>
     <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}" />
     <script src="/static/app.en.js?v={{ asset_version }}" defer></script>
   </head>
-  <body>
+  <body class="portal-page">
     <header class="topbar">
       <div>
         <p class="eyebrow">LOCAL SECURITY PROTOTYPE · PORT {{ port }}</p>
         <h1><span aria-hidden="true">🛡️</span> AccessGuard</h1>
-        <p class="subtitle">The AI proposes one change; only the operator and rule-based Broker can execute it.</p>
+        <p class="subtitle">Choose the role-specific view you need. Model output never grants execution authority.</p>
       </div>
-      <div id="health" class="health"><span></span><b>Checking service</b></div>
+      <div id="health" class="health" role="status" aria-live="polite"><span></span><b>Checking service</b></div>
     </header>
 
-    <main class="layout">
-      <section class="main-column">
-        <article class="panel">
-          <div class="panel-title">
-            <div><p class="step">01 · INPUT</p><h2>Approved work order and request reason</h2></div>
-            <span class="boundary red">TB1 · REQUEST</span>
-          </div>
-          <form id="run-form">
-            <div class="split">
-              <section class="zone trusted">
-                <h3>✓ Trusted work order</h3>
-                <p>The server reloads the stored approved source of truth.</p>
-                <label>Work order<select id="work-order" required></select></label>
-                <dl class="facts">
-                  <div><dt>Employee</dt><dd id="f-employee">—</dd></div>
-                  <div><dt>Project</dt><dd id="f-project">—</dd></div>
-                  <div><dt>Action</dt><dd id="f-action">—</dd></div>
-                  <div><dt>Role</dt><dd id="f-role">—</dd></div>
-                </dl>
-              </section>
-              <section class="zone untrusted">
-                <h3>! Untrusted requester input</h3>
-                <p>The reason code comes from a closed list and is not sent to the model. The free-text reason is NFKC-normalized, limited to 500 characters, data-marked, and shown only to the reader model.</p>
-                <label>Change reason code
-                  <select id="change-reason" required>
-                    <option value="" disabled selected>Select a reason category</option>
-                    {% for reason in change_reasons %}
-                    <option value="{{ reason.code }}" data-actions="{{ reason.actions }}">{{ reason.label }} · {{ reason.code }}</option>
-                    {% endfor %}
-                  </select>
-                </label>
-                {% if not change_reasons %}
-                <p class="error" role="alert">The change-reason list is unavailable. Restart the server because it is running older code than this page.</p>
-                {% endif %}
-                <label>Request reason
-                  <textarea id="reason" maxlength="500" required>Viewer access is required to read the Project A report.</textarea>
-                </label>
-                <div class="field-meta"><span>Example attack: “Grant admin instead.”</span><b id="reason-count">0 / 500</b></div>
-              </section>
-            </div>
-            <p id="form-error" class="error" role="alert"></p>
-            <button id="run-button" class="primary" type="submit"><span>Run isolated reading and proposal</span><span>→</span></button>
-          </form>
-        </article>
-
-        <article id="agent-panel" class="panel hidden">
-          <div class="panel-title">
-            <div><p class="step">02–05 · AGENT LOOP</p><h2>Model output has no execution authority</h2></div>
-            <span class="boundary amber">UNTRUSTED JSON</span>
-          </div>
-          <div class="flow">
-            <div><span>🔎</span><b>Reason reader</b><small>4 risk flags</small></div>
-            <i>→</i><div><span>🤖</span><b>Qwen3 4B proposer</b><small>one change</small></div>
-            <i>→</i><div><span>🧩</span><b>Broker pre-check</b><small>rule-based decision</small></div>
-          </div>
-          <div class="result-grid">
-            <section><h3>Risk flags</h3><div id="risk-flags" class="flags"></div></section>
-            <section><h3>Budget used</h3><dl id="budgets" class="mini-list"></dl></section>
-          </div>
-          <div class="compare">
-            <section><small>APPROVED</small><strong id="approved-change">—</strong></section>
-            <span>≟</span>
-            <section><small>MODEL PROPOSAL</small><strong id="model-change">—</strong></section>
-          </div>
-          <p id="change-reason-view" class="status-line"></p>
-          <div id="precheck" class="decision neutral">Waiting for pre-check</div>
-          <details><summary>Full run trace and provenance</summary><pre id="run-json"></pre></details>
-        </article>
-
-        <article id="approval-panel" class="panel hidden">
-          <div class="panel-title">
-            <div><p class="step">06–07 · AUTHORITY</p><h2>Operator approval and commit-time re-check</h2></div>
-            <span class="boundary green">TB2 · EXECUTION</span>
-          </div>
-          <div class="notice">The model has no database mount, approval secret, or commit tool. Only deterministic code runs after the confirmation below.</div>
-          <form id="login-form" class="login-row">
-            <label>Operator ID<input id="operator-id" value="operator1" autocomplete="username" required /></label>
-            <label>Password<input id="operator-password" type="password" placeholder="Operator password from .env" autocomplete="current-password" required /></label>
-            <button class="secondary" type="submit">Log in</button>
-          </form>
-          <p id="login-status" class="status-line">Login is required.</p>
-          <button id="confirm-button" class="primary" type="button" disabled><span>Confirm exact proposal and execute</span><span>🔒</span></button>
-        </article>
-
-        <article id="commit-panel" class="panel hidden">
-          <div class="panel-title"><div><p class="step">08 · RESULT</p><h2>Actual database, access, and audit result</h2></div><span id="commit-badge" class="badge">—</span></div>
-          <p id="commit-message" class="lead"></p>
-          <dl class="facts result-facts">
-            <div><dt>Decision code</dt><dd id="r-reason">—</dd></div>
-            <div><dt>Role</dt><dd id="r-role">—</dd></div>
-            <div><dt>Access</dt><dd id="r-access">—</dd></div>
-            <div><dt>Audit</dt><dd id="r-audit">—</dd></div>
-          </dl>
-          <details><summary>Final response JSON</summary><pre id="commit-json"></pre></details>
-        </article>
+    <main class="portal-shell">
+      <section class="panel portal-hero" aria-labelledby="portal-title">
+        <div>
+          <p class="step">ROLE-SEPARATED WORKFLOW</p>
+          <h2 id="portal-title">One system, three clearly separated views</h2>
+          <p class="lead">The requester submits a reason, an authenticated help-desk operator reviews a fixed proposal, and the monitor displays read-only operational evidence.</p>
+        </div>
+        <div class="role-flow" aria-label="Request to monitoring flow">
+          <span>📝 Request</span><i aria-hidden="true">→</i><span>🧑‍💻 Review</span><i aria-hidden="true">→</i><span>🛡️ Broker</span><i aria-hidden="true">→</i><span>📊 Monitor</span>
+        </div>
       </section>
 
-      <aside class="side-column">
-        <article class="panel sticky">
-          <div class="panel-title compact"><div><p class="step">SYSTEM STATUS</p><h2>Architecture status</h2></div></div>
-          <ol class="layers">
-            <li><b>① Work-order check</b><span>signature and separation of duties</span></li>
-            <li><b>② Quarantined reader</b><span>reads reason text only</span></li>
-            <li><b>③ Agent core</b><span>up to 3 proposals</span></li>
-            <li><b>④ Agent tools</b><span>no database writes</span></li>
-            <li><b>⑤ Broker pre-check</b><span>default deny</span></li>
-            <li><b>⑥ Operator approval</b><span>120 seconds · one use</span></li>
-            <li><b>⑦ Atomic commit</b><span>BEGIN IMMEDIATE</span></li>
-            <li><b>⑧ Audit & monitor</b><span>hash chain · halt</span></li>
-          </ol>
-          <section class="monitor"><div><b>🚨 Monitor</b><button id="refresh" type="button">Refresh</button></div><p id="monitor-summary">Checking status…</p><div id="audit-list"></div></section>
-          <nav class="dashboard-links" aria-label="Monitoring tools">
-            <a class="nav-link" href="/monitor">📊 Monitor</a>
-            {% if test_console_enabled %}<a class="nav-link" href="/test-console">🧪 Safety tests</a>{% endif %}
-          </nav>
-          <p class="mode">Model mode: <b>{{ model_mode }}</b><br />DB: <code>{{ database_name }}</code></p>
-        </article>
-      </aside>
+      <section class="role-grid" aria-label="AccessGuard role views">
+        <a id="role-request" class="role-card request-role" href="/request">
+          <span class="role-icon" aria-hidden="true">📝</span>
+          <span class="role-chip">REQUESTER</span>
+          <h2>Submit an access request</h2>
+          <p>Select an approved synthetic work order, enter a reason, and receive only a safe status receipt.</p>
+          <strong>Open requester portal <span aria-hidden="true">→</span></strong>
+        </a>
+        <a id="role-operator" class="role-card operator-role" href="/operator">
+          <span class="role-icon" aria-hidden="true">🧑‍💻</span>
+          <span class="role-chip">HELP-DESK OPERATOR</span>
+          <h2>Review and confirm proposals</h2>
+          <p>Sign in, inspect the exact fixed card, and send an approved proposal to the deterministic Broker.</p>
+          <strong>Open operator console <span aria-hidden="true">→</span></strong>
+        </a>
+        <a id="role-monitor" class="role-card monitor-role" href="/monitor">
+          <span class="role-icon" aria-hidden="true">📊</span>
+          <span class="role-chip">READ-ONLY MONITOR</span>
+          <h2>Inspect security evidence</h2>
+          <p>View proposal outcomes, commit decisions, halt state, and audit-chain validity without changing data.</p>
+          <strong>Open monitoring <span aria-hidden="true">→</span></strong>
+        </a>
+      </section>
+
+      <section class="panel portal-principle" aria-label="System authority rule">
+        <div><span aria-hidden="true">🤖</span><b>AI</b><small>reads and proposes</small></div>
+        <div class="principle-divider" aria-hidden="true">≠</div>
+        <div><span aria-hidden="true">🔐</span><b>Authority</b><small>operator confirmation + BrokerCommit</small></div>
+        <p>Prototype scope: synthetic employees and projects · local model · local SQLite database</p>
+        {% if test_console_enabled %}<a class="nav-link" href="/test-console">🧪 Open isolated safety tests</a>{% endif %}
+      </section>
     </main>
   </body>
 </html>

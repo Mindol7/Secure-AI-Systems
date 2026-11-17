@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="AccessGuard 인증된 Help-desk 운영자 콘솔" />
+    <title>AccessGuard · 운영자 콘솔</title>
+    <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}" />
+    <script src="/static/operator.js?v={{ asset_version }}" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">ROLE 2 · AUTHENTICATED HELP-DESK</p>
+        <h1><span aria-hidden="true">🧑‍💻</span> 운영자 콘솔</h1>
+        <p class="subtitle">사전 검사를 통과한 제안을 검토하고 정확한 고정 카드를 확인합니다.</p>
+      </div>
+      <div class="page-nav" aria-label="페이지 이동">
+        <a class="nav-link" href="/">역할 포털</a>
+        <a class="nav-link" href="/request">신청자</a>
+        <a class="nav-link" href="/monitor">관제</a>
+        <div id="health" class="health" role="status" aria-live="polite"><span></span><b>서비스 확인 중</b></div>
+      </div>
+    </header>
+
+    <main class="layout operator-layout">
+      <section class="main-column">
+        <article id="login-panel" class="panel">
+          <div class="panel-title">
+            <div><p class="step">AUTHENTICATION</p><h2>운영자 로그인</h2></div>
+            <span class="boundary green">SESSION REQUIRED</span>
+          </div>
+          <p class="notice">운영자 인증을 마친 뒤에만 제안 대기열과 승인 카드를 확인할 수 있습니다.</p>
+          <form id="login-form" class="login-row">
+            <label>운영자 ID<input id="operator-id" value="operator1" autocomplete="username" required /></label>
+            <label>비밀번호<input id="operator-password" type="password" placeholder=".env의 비밀번호" autocomplete="current-password" required /></label>
+            <button class="secondary" type="submit">로그인</button>
+          </form>
+          <p id="login-status" class="status-line" role="status" aria-live="polite">검토 대기열을 불러오려면 로그인하십시오.</p>
+        </article>
+
+        <article id="queue-panel" class="panel hidden" aria-labelledby="queue-title">
+          <div class="panel-title">
+            <div><p class="step">PENDING REVIEW</p><h2 id="queue-title">사전 검사를 통과한 제안 대기열</h2></div>
+            <div class="queue-actions"><span id="pending-count" class="boundary amber">0건 대기</span><button id="refresh-queue" class="secondary" type="button">새로고침</button><button id="logout-button" class="secondary" type="button">로그아웃</button></div>
+          </div>
+          <p class="lead">결정적 사전 검사를 통과한 제안만 표시합니다. 신청 사유 원문과 모델 전체 출력은 포함하지 않습니다.</p>
+          <div id="proposal-queue" class="queue-list" aria-live="polite"></div>
+        </article>
+
+        <article id="review-panel" class="panel hidden" aria-labelledby="review-title">
+          <div class="panel-title">
+            <div><p class="step">FIXED APPROVAL CARD</p><h2 id="review-title" tabindex="-1">정확한 변경 제안 확인</h2></div>
+            <span class="boundary green">TB2 · EXECUTION</span>
+          </div>
+          <div class="notice">저장된 상태에서 카드를 다시 생성합니다. 확인 버튼은 Broker 검사를 시작할 뿐, 모델에 실행 권한을 주지 않습니다.</div>
+          <dl class="facts approval-card-facts">
+            <div><dt>직원</dt><dd id="card-employee">—</dd></div>
+            <div><dt>프로젝트</dt><dd id="card-project">—</dd></div>
+            <div><dt>동작</dt><dd id="card-action">—</dd></div>
+            <div><dt>제안 역할</dt><dd id="card-proposed-role">—</dd></div>
+            <div><dt>승인 역할</dt><dd id="card-approved-role">—</dd></div>
+            <div><dt>현재 → 변경 후</dt><dd id="card-role-change">—</dd></div>
+            <div><dt>작업 지시 버전</dt><dd id="card-work-version">—</dd></div>
+            <div><dt>권한 버전</dt><dd id="card-permission-version">—</dd></div>
+          </dl>
+          <p id="card-reference" class="status-line"></p>
+          <button id="confirm-button" class="primary" type="button" disabled><span>정확한 카드 확인 및 BrokerCommit 실행</span><span aria-hidden="true">🔒</span></button>
+          <p id="confirm-status" class="error" role="alert"></p>
+        </article>
+
+        <article id="commit-panel" class="panel hidden" aria-labelledby="commit-title">
+          <div class="panel-title"><div><p class="step">BROKER RESULT</p><h2 id="commit-title" tabindex="-1">DB 및 접근 결과</h2></div><span id="commit-badge" class="badge">—</span></div>
+          <p id="commit-message" class="lead"></p>
+          <dl class="facts result-facts">
+            <div><dt>판정 코드</dt><dd id="r-reason">—</dd></div>
+            <div><dt>역할</dt><dd id="r-role">—</dd></div>
+            <div><dt>접근</dt><dd id="r-access">—</dd></div>
+            <div><dt>감사 이벤트</dt><dd id="r-audit">—</dd></div>
+          </dl>
+        </article>
+      </section>
+
+      <aside class="side-column">
+        <article class="panel sticky">
+          <div class="panel-title compact"><div><p class="step">OPERATOR SCOPE</p><h2>운영자 권한도 제한됩니다</h2></div></div>
+          <ol class="layers">
+            <li><b>① 인증</b><span>운영자 세션</span></li>
+            <li><b>② 검토</b><span>고정된 제안 카드</span></li>
+            <li><b>③ 확인</b><span>정확한 카드 한 건</span></li>
+            <li><b>④ 재검사</b><span>결정적 Broker</span></li>
+            <li><b>⑤ Commit</b><span>권한 + 감사 원자적 기록</span></li>
+          </ol>
+          <div class="notice privacy-note"><b>모델이 사용할 수 없는 정보</b><br />운영자 인증정보, 세션 쿠키, CSRF 값, 승인 토큰, DB 핸들과 commit 함수</div>
+          <p class="mode">확인 토큰은 카드, 버전, 운영자와 세션에 묶이며 최대 120초 동안 한 번만 사용할 수 있습니다.</p>
+        </article>
+      </aside>
+    </main>
+  </body>
+</html>

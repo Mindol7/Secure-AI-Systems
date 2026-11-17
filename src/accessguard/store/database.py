@@ -530,6 +530,67 @@ class SQLiteStore:
             ).fetchone()
         return dict(row) if row else None
 
+    def list_reviewable_proposals(self, *, limit: int = 50) -> list[dict[str, object]]:
+        """Return the safe, non-secret fields needed by the operator queue."""
+
+        safe_limit = max(1, min(limit, 100))
+        with self.read() as connection:
+            rows = connection.execute(
+                """
+                SELECT
+                    p.proposal_id,
+                    p.request_id,
+                    p.work_order_id,
+                    p.employee,
+                    p.project,
+                    p.action,
+                    p.role AS proposed_role,
+                    w.approved_role,
+                    p.created_at,
+                    p.state
+                FROM proposals AS p
+                JOIN work_orders AS w ON w.work_order_id = p.work_order_id
+                WHERE p.state = 'PRECHECKED'
+                  AND w.status = 'APPROVED'
+                ORDER BY p.created_at ASC
+                LIMIT ?
+                """,
+                (safe_limit,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def get_submission_status(self, request_id: str) -> dict[str, object] | None:
+        """Return a requester-safe status without model output or reason text."""
+
+        with self.read() as connection:
+            row = connection.execute(
+                """
+                SELECT
+                    r.request_id,
+                    r.received_at,
+                    w.status AS work_order_status,
+                    (
+                        SELECT p.state
+                        FROM proposals AS p
+                        WHERE p.request_id = r.request_id
+                        ORDER BY p.created_at DESC
+                        LIMIT 1
+                    ) AS proposal_state,
+                    (
+                        SELECT a.status
+                        FROM agent_runs AS a
+                        WHERE a.request_id = r.request_id
+                        ORDER BY a.created_at DESC
+                        LIMIT 1
+                    ) AS run_status
+                FROM requests AS r
+                JOIN work_orders AS w ON w.work_order_id = r.work_order_id
+                WHERE r.request_id = ?
+                """,
+                (request_id,),
+            ).fetchone()
+        return dict(row) if row else None
+
     def get_operator_session(self, session_hash: str) -> dict[str, object] | None:
         with self.read() as connection:
             row = connection.execute(
