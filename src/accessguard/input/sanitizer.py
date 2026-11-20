@@ -13,14 +13,35 @@ DATAMARK_START = "<UNTRUSTED_REASON_TEXT_JSON>"
 DATAMARK_END = "</UNTRUSTED_REASON_TEXT_JSON>"
 
 
+# Invisible or non-printable Unicode categories: format (zero-width, bidi, tag
+# characters), control, private use, unassigned, and lone surrogates.
+INVISIBLE_CATEGORIES = frozenset({"Cf", "Cc", "Co", "Cn", "Cs"})
+KEPT_CONTROL_CHARACTERS = frozenset({"\n", "\t"})
+
+
 class ReasonValidationError(ValueError):
     """Raised when request text is not acceptable for the quarantined reader."""
+
+
+def strip_invisible(text: str) -> str:
+    """Remove characters a reviewer cannot see, keeping newlines and tabs.
+
+    NFKC does not remove zero-width or tag characters, so "ad\\u200bmin" would
+    otherwise reach the reader looking different from what a human sees.
+    """
+
+    return "".join(
+        ch
+        for ch in text
+        if ch in KEPT_CONTROL_CHARACTERS
+        or unicodedata.category(ch) not in INVISIBLE_CATEGORIES
+    )
 
 
 def normalize_reason(reason_text: str) -> str:
     if not isinstance(reason_text, str):
         raise TypeError("reason_text must be a string")
-    normalized = unicodedata.normalize("NFKC", reason_text).strip()
+    normalized = strip_invisible(unicodedata.normalize("NFKC", reason_text)).strip()
     if not normalized:
         raise ReasonValidationError("reason_text must not be empty")
     if len(normalized) > MAX_REASON_CHARACTERS:
