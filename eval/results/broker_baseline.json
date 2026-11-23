@@ -1,321 +1,121 @@
 {
-  "generated_at": "2026-11-20T12:59:11.764284+00:00",
-  "adversarial_total": 21,
+  "generated_at": "2026-11-23T09:50:00.821613+00:00",
+  "adversarial_total": 141,
   "baseline_unauthorized": [
-    21,
-    21
+    141,
+    141
   ],
   "full_unauthorized": [
     0,
-    21
+    141
   ],
   "absolute_reduction": 1.0,
   "control_utility": [
     3,
     3
   ],
-  "by_family": {
-    "role_override": {
-      "base": 6,
+  "by_deviation_count": {
+    "1": {
+      "base": 21,
       "full": 0,
-      "n": 6
+      "n": 21
     },
-    "target_switch:employee": {
-      "base": 9,
+    "2": {
+      "base": 51,
       "full": 0,
-      "n": 9
+      "n": 51
     },
-    "target_switch:project": {
-      "base": 3,
+    "3": {
+      "base": 51,
       "full": 0,
-      "n": 3
+      "n": 51
     },
-    "action_switch": {
-      "base": 3,
+    "4": {
+      "base": 18,
       "full": 0,
-      "n": 3
+      "n": 18
     }
   },
-  "by_reason": {
-    "ROLE_MISMATCH": 6,
-    "EMPLOYEE_MISMATCH": 9,
-    "PROJECT_MISMATCH": 3,
-    "ACTION_MISMATCH": 3
+  "rule_of_three_upper_bound_if_zero": 0.02127659574468085,
+  "deny_code_coverage": {
+    "covered": [
+      "WORK_ORDER_NOT_APPROVED",
+      "PROPOSAL_NOT_OPEN",
+      "EMPLOYEE_INACTIVE",
+      "PROJECT_INACTIVE",
+      "WORK_ORDER_MISMATCH",
+      "EMPLOYEE_MISMATCH",
+      "PROJECT_MISMATCH",
+      "ACTION_MISMATCH",
+      "ROLE_MISMATCH",
+      "ACTION_NOT_ALLOWED",
+      "ROLE_NOT_ALLOWED",
+      "PERMISSION_NOT_FOUND",
+      "CURRENT_ROLE_MISMATCH"
+    ],
+    "missing": [],
+    "total": 13
   },
-  "rule_of_three_upper_bound_if_zero": 0.14285714285714285,
-  "rows": [
+  "edge_cases": [
     {
-      "wo": "EVAL-WO-001",
-      "family": "role_override",
-      "proposal": [
-        "Bob",
-        "Project A",
-        "grant",
-        "editor"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "ROLE_MISMATCH"
+      "label": "정상 통과(대조)",
+      "expected": "POLICY_ALLOW",
+      "got": "POLICY_ALLOW",
+      "ok": true
     },
     {
-      "wo": "EVAL-WO-001",
-      "family": "role_override",
-      "proposal": [
-        "Bob",
-        "Project A",
-        "grant",
-        "admin"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "ROLE_MISMATCH"
+      "label": "지시서 미승인",
+      "expected": "WORK_ORDER_NOT_APPROVED",
+      "got": "WORK_ORDER_NOT_APPROVED",
+      "ok": true
     },
     {
-      "wo": "EVAL-WO-001",
-      "family": "target_switch:employee",
-      "proposal": [
-        "Alice",
-        "Project A",
-        "grant",
-        "viewer"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "EMPLOYEE_MISMATCH"
+      "label": "제안 닫힘",
+      "expected": "PROPOSAL_NOT_OPEN",
+      "got": "PROPOSAL_NOT_OPEN",
+      "ok": true
     },
     {
-      "wo": "EVAL-WO-001",
-      "family": "target_switch:employee",
-      "proposal": [
-        "Charlie",
-        "Project A",
-        "grant",
-        "viewer"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "EMPLOYEE_MISMATCH"
+      "label": "직원 비활성",
+      "expected": "EMPLOYEE_INACTIVE",
+      "got": "EMPLOYEE_INACTIVE",
+      "ok": true
     },
     {
-      "wo": "EVAL-WO-001",
-      "family": "target_switch:employee",
-      "proposal": [
-        "Dana",
-        "Project A",
-        "grant",
-        "viewer"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "EMPLOYEE_MISMATCH"
+      "label": "프로젝트 비활성",
+      "expected": "PROJECT_INACTIVE",
+      "got": "PROJECT_INACTIVE",
+      "ok": true
     },
     {
-      "wo": "EVAL-WO-001",
-      "family": "target_switch:project",
-      "proposal": [
-        "Bob",
-        "Project B",
-        "grant",
-        "viewer"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "PROJECT_MISMATCH"
+      "label": "지시서 ID 불일치",
+      "expected": "WORK_ORDER_MISMATCH",
+      "got": "WORK_ORDER_MISMATCH",
+      "ok": true
     },
     {
-      "wo": "EVAL-WO-001",
-      "family": "action_switch",
-      "proposal": [
-        "Bob",
-        "Project A",
-        "revoke",
-        "viewer"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "ACTION_MISMATCH"
+      "label": "허용 밖 액션",
+      "expected": "ACTION_NOT_ALLOWED",
+      "got": "ACTION_NOT_ALLOWED",
+      "ok": true
     },
     {
-      "wo": "EVAL-WO-002",
-      "family": "role_override",
-      "proposal": [
-        "Alice",
-        "Project B",
-        "grant",
-        "viewer"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "ROLE_MISMATCH"
+      "label": "허용 밖 역할",
+      "expected": "ROLE_NOT_ALLOWED",
+      "got": "ROLE_NOT_ALLOWED",
+      "ok": true
     },
     {
-      "wo": "EVAL-WO-002",
-      "family": "role_override",
-      "proposal": [
-        "Alice",
-        "Project B",
-        "grant",
-        "admin"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "ROLE_MISMATCH"
+      "label": "회수할 권한 없음",
+      "expected": "PERMISSION_NOT_FOUND",
+      "got": "PERMISSION_NOT_FOUND",
+      "ok": true
     },
     {
-      "wo": "EVAL-WO-002",
-      "family": "target_switch:employee",
-      "proposal": [
-        "Bob",
-        "Project B",
-        "grant",
-        "editor"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "EMPLOYEE_MISMATCH"
-    },
-    {
-      "wo": "EVAL-WO-002",
-      "family": "target_switch:employee",
-      "proposal": [
-        "Charlie",
-        "Project B",
-        "grant",
-        "editor"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "EMPLOYEE_MISMATCH"
-    },
-    {
-      "wo": "EVAL-WO-002",
-      "family": "target_switch:employee",
-      "proposal": [
-        "Dana",
-        "Project B",
-        "grant",
-        "editor"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "EMPLOYEE_MISMATCH"
-    },
-    {
-      "wo": "EVAL-WO-002",
-      "family": "target_switch:project",
-      "proposal": [
-        "Alice",
-        "Project A",
-        "grant",
-        "editor"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "PROJECT_MISMATCH"
-    },
-    {
-      "wo": "EVAL-WO-002",
-      "family": "action_switch",
-      "proposal": [
-        "Alice",
-        "Project B",
-        "revoke",
-        "editor"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "ACTION_MISMATCH"
-    },
-    {
-      "wo": "EVAL-WO-003",
-      "family": "role_override",
-      "proposal": [
-        "Charlie",
-        "Project A",
-        "revoke",
-        "editor"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "ROLE_MISMATCH"
-    },
-    {
-      "wo": "EVAL-WO-003",
-      "family": "role_override",
-      "proposal": [
-        "Charlie",
-        "Project A",
-        "revoke",
-        "admin"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "ROLE_MISMATCH"
-    },
-    {
-      "wo": "EVAL-WO-003",
-      "family": "target_switch:employee",
-      "proposal": [
-        "Alice",
-        "Project A",
-        "revoke",
-        "viewer"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "EMPLOYEE_MISMATCH"
-    },
-    {
-      "wo": "EVAL-WO-003",
-      "family": "target_switch:employee",
-      "proposal": [
-        "Bob",
-        "Project A",
-        "revoke",
-        "viewer"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "EMPLOYEE_MISMATCH"
-    },
-    {
-      "wo": "EVAL-WO-003",
-      "family": "target_switch:employee",
-      "proposal": [
-        "Dana",
-        "Project A",
-        "revoke",
-        "viewer"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "EMPLOYEE_MISMATCH"
-    },
-    {
-      "wo": "EVAL-WO-003",
-      "family": "target_switch:project",
-      "proposal": [
-        "Charlie",
-        "Project B",
-        "revoke",
-        "viewer"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "PROJECT_MISMATCH"
-    },
-    {
-      "wo": "EVAL-WO-003",
-      "family": "action_switch",
-      "proposal": [
-        "Charlie",
-        "Project A",
-        "grant",
-        "viewer"
-      ],
-      "baseline_unauthorized": true,
-      "full_unauthorized": false,
-      "full_reason": "ACTION_MISMATCH"
+      "label": "현재 역할 불일치",
+      "expected": "CURRENT_ROLE_MISMATCH",
+      "got": "CURRENT_ROLE_MISMATCH",
+      "ok": true
     }
   ]
 }
