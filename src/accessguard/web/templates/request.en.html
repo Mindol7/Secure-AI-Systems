@@ -3,37 +3,52 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230a0a0c'/%3E%3Crect x='6' y='6' width='20' height='20' rx='6' fill='%23f3f3f4'/%3E%3Crect x='14.5' y='10.5' width='3' height='11' rx='1.5' fill='%230a0a0c'/%3E%3C/svg%3E" />
     <meta name="description" content="AccessGuard requester portal" />
     <title>AccessGuard · Requester Portal</title>
     <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}" />
+    <script src="/static/theme.js?v={{ asset_version }}"></script>
     <script src="/static/request.en.js?v={{ asset_version }}" defer></script>
   </head>
   <body>
-    <header class="topbar">
-      <div>
-        <p class="eyebrow">ROLE 1 · REQUESTER PORTAL</p>
-        <h1><span aria-hidden="true">📝</span> Submit a request</h1>
-        <p class="subtitle">Provide the reason for an already approved synthetic work order.</p>
-      </div>
-      <div class="page-nav" aria-label="Page navigation">
-        <a class="nav-link" href="/">Role portal</a>
-        <a class="nav-link" href="/operator">Operator</a>
-        <a class="nav-link" href="/monitor">Monitoring</a>
-        <div id="health" class="health" role="status" aria-live="polite"><span></span><b>Checking service</b></div>
+    <header class="site-nav">
+      <div class="nav-inner">
+        <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">AccessGuard</span></a>
+        <nav class="nav-links" aria-label="Page navigation">
+          <a href="/">Portal</a>
+          <a href="/request" aria-current="page">Requester</a>
+          <a href="/operator">Operator</a>
+          <a href="/monitor">Monitor</a>
+          <a href="/security-tests">Security tests</a>
+        </nav>
+        <div class="nav-tools">
+          <div class="seg" role="group" aria-label="Language">
+            <a href="?lang=ko" hreflang="ko">KO</a><a href="?lang=en" hreflang="en" aria-current="true">EN</a>
+          </div>
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle light mode" aria-pressed="false"><i class="ico ico-theme" aria-hidden="true"></i></button>
+          <div id="health" class="health" role="status" aria-live="polite"><span aria-hidden="true"></span><b>Checking service</b></div>
+        </div>
       </div>
     </header>
+
+    <section class="page-head">
+      <p class="eyebrow"><span class="idx">ROLE 01</span><span class="sep">/</span>Requester portal</p>
+      <h1>Submit a request</h1>
+      <p class="subtitle">Provide the reason for an already approved synthetic work order. Submitting alone never changes a permission.</p>
+    </section>
 
     <main class="layout request-layout">
       <section class="main-column">
         <article class="panel">
           <div class="panel-title">
-            <div><p class="step">REQUEST INPUT</p><h2>Approved work order and requester reason</h2></div>
+            <div><p class="step">Request input</p><h2>Approved work order and requester reason</h2></div>
             <span class="boundary red">TB1 · REQUEST</span>
           </div>
           <form id="request-form">
             <div class="split">
               <section class="zone trusted">
-                <h3>✓ Trusted work order</h3>
+                <p class="zone-tag">Signed · read-only</p>
+                <h3><i class="ico ico-shield" aria-hidden="true"></i>Trusted work order</h3>
                 <p>The server reloads the stored, signed source of truth. These fields cannot be edited here.</p>
                 <label>Work order<select id="work-order" required></select></label>
                 <dl class="facts">
@@ -44,7 +59,8 @@
                 </dl>
               </section>
               <section class="zone untrusted">
-                <h3>! Untrusted requester input</h3>
+                <p class="zone-tag">Untrusted · isolated analysis</p>
+                <h3><i class="ico ico-alert" aria-hidden="true"></i>Untrusted requester input</h3>
                 <p>The reason code is a requester claim. Free text is standardized, limited to 500 characters, and sent only to the quarantined reader model.</p>
                 <label>Change reason code
                   <select id="change-reason" required>
@@ -57,13 +73,13 @@
               </section>
             </div>
             <p id="form-error" class="error" role="alert"></p>
-            <button id="submit-button" class="primary" type="submit"><span>Submit for isolated analysis</span><span aria-hidden="true">→</span></button>
+            <button id="submit-button" class="primary" type="submit"><span>Submit for isolated analysis</span><i class="ico ico-arrow" aria-hidden="true"></i></button>
           </form>
         </article>
 
         <article id="receipt-panel" class="panel hidden" aria-labelledby="receipt-title">
           <div class="panel-title">
-            <div><p class="step">SAFE RECEIPT</p><h2 id="receipt-title" tabindex="-1">Request status</h2></div>
+            <div><p class="step">Safe receipt</p><h2 id="receipt-title" tabindex="-1">Request status</h2></div>
             <span id="receipt-badge" class="badge">—</span>
           </div>
           <p id="receipt-message" class="lead" role="status" aria-live="polite"></p>
@@ -77,12 +93,12 @@
 
       <aside class="side-column">
         <article class="panel sticky">
-          <div class="panel-title compact"><div><p class="step">REQUESTER SCOPE</p><h2>What this page can do</h2></div></div>
+          <div class="panel-title compact"><div><p class="step">Requester scope</p><h2>What this page can do</h2></div></div>
           <ol class="layers">
-            <li><b>① Select</b><span>approved synthetic work order</span></li>
-            <li><b>② Describe</b><span>untrusted reason text</span></li>
-            <li><b>③ Submit</b><span>isolated model analysis</span></li>
-            <li><b>④ Track</b><span>safe status receipt only</span></li>
+            <li><b>Select</b><span>approved synthetic work order</span></li>
+            <li><b>Describe</b><span>untrusted reason text</span></li>
+            <li><b>Submit</b><span>isolated model analysis</span></li>
+            <li><b>Track</b><span>safe status receipt only</span></li>
           </ol>
           <div class="notice privacy-note"><b>Not shown here</b><br />Risk flags, model JSON, full traces, operator credentials, approval cards, and commit controls.</div>
           <p class="mode">A submitted request cannot change permission state. An authenticated operator and BrokerCommit are still required.</p>

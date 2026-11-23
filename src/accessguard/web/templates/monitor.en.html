@@ -3,40 +3,54 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230a0a0c'/%3E%3Crect x='6' y='6' width='20' height='20' rx='6' fill='%23f3f3f4'/%3E%3Crect x='14.5' y='10.5' width='3' height='11' rx='1.5' fill='%230a0a0c'/%3E%3C/svg%3E" />
     <meta name="description" content="AccessGuard read-only operational monitoring" />
     <title>AccessGuard · Monitoring</title>
     <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}" />
+    <script src="/static/theme.js?v={{ asset_version }}"></script>
     <script src="/static/monitor.en.js?v={{ asset_version }}" defer></script>
   </head>
   <body>
-    <header class="topbar">
-      <div>
-        <p class="eyebrow">READ-ONLY OPERATIONS · MONITOR</p>
-        <h1><span aria-hidden="true">📊</span> AccessGuard Monitor</h1>
-        <p class="subtitle">Inspect proposals, commit decisions, halt status, and the audit chain in one view.</p>
-      </div>
-      <div class="page-nav" aria-label="Page navigation">
-        <a class="nav-link" href="/">Role portal</a>
-        <a class="nav-link" href="/request">Requester</a>
-        <a class="nav-link" href="/operator">Operator</a>
-        {% if test_console_enabled %}
-        <a class="nav-link" href="/test-console">Safety tests</a>
-        {% endif %}
-        <div id="service-health" class="health" role="status" aria-live="polite">
-          <span aria-hidden="true"></span><b>Checking status</b>
+    <header class="site-nav">
+      <div class="nav-inner">
+        <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">AccessGuard</span></a>
+        <nav class="nav-links" aria-label="Page navigation">
+          <a href="/">Portal</a>
+          <a href="/request">Requester</a>
+          <a href="/operator">Operator</a>
+          <a href="/monitor" aria-current="page">Monitor</a>
+          <a href="/security-tests">Security tests</a>
+        </nav>
+        <div class="nav-tools">
+          <div class="seg" role="group" aria-label="Language">
+            <a href="?lang=ko" hreflang="ko">KO</a><a href="?lang=en" hreflang="en" aria-current="true">EN</a>
+          </div>
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle light mode" aria-pressed="false"><i class="ico ico-theme" aria-hidden="true"></i></button>
+          <div id="service-health" class="health" role="status" aria-live="polite"><span aria-hidden="true"></span><b>Checking status</b></div>
         </div>
       </div>
     </header>
+
+    <section class="page-head page-head-split">
+      <div>
+        <p class="eyebrow"><span class="idx">ROLE 03</span><span class="sep">/</span>Read-only monitor</p>
+        <h1>AccessGuard Monitor</h1>
+        <p class="subtitle">Inspect proposals, commit decisions, halt status, and the audit chain in one view.</p>
+      </div>
+      {% if test_console_enabled %}
+      <a class="btn" href="/test-console">Safety tests <i class="ico ico-arrow" aria-hidden="true"></i></a>
+      {% endif %}
+    </section>
 
     <main class="layout monitor-layout">
       <section class="main-column" aria-label="Operational metrics">
         <article class="panel">
           <div class="panel-title">
             <div>
-              <p class="step">SERVICE</p>
+              <p class="step">Service</p>
               <h2>Current service status</h2>
             </div>
-            <span id="service-badge" class="boundary amber">CHECKING</span>
+            <span id="service-badge" class="boundary amber">Checking</span>
           </div>
           <div class="monitor-summary-grid">
             <section class="metric-card">
@@ -68,12 +82,12 @@
         </article>
 
         <article class="panel">
-          <div class="panel-title compact">
+          <div class="panel-title">
             <div>
-              <p class="step">DECISIONS</p>
+              <p class="step">Decisions</p>
               <h2>Proposal and commit decisions</h2>
             </div>
-            <span id="window-label" class="boundary green">Window —</span>
+            <span id="window-label" class="boundary">Window —</span>
           </div>
           <div class="result-grid monitor-charts">
             <section>
@@ -113,7 +127,7 @@
         <article class="panel">
           <div class="panel-title">
             <div>
-              <p class="step">RECENT EVENTS</p>
+              <p class="step">Recent events</p>
               <h2>Recent decision records</h2>
             </div>
           </div>
@@ -140,7 +154,7 @@
         <article class="panel sticky">
           <div class="panel-title compact">
             <div>
-              <p class="step">LIVE VIEW</p>
+              <p class="step">Live view</p>
               <h2>Read-only monitoring</h2>
             </div>
           </div>
@@ -153,7 +167,7 @@
           <p class="mode">Last updated: <time id="generated-at">—</time></p>
 
           <section class="monitor top-reasons">
-            <div><b>Top reason codes</b><span id="reason-count" class="boundary green">0</span></div>
+            <div><b>Top reason codes</b><span id="reason-count" class="boundary">0</span></div>
             <ol id="reason-list" class="reason-list">
               <li class="empty-state">Waiting for data</li>
             </ol>

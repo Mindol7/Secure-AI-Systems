@@ -3,35 +3,46 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230a0a0c'/%3E%3Crect x='6' y='6' width='20' height='20' rx='6' fill='%23f3f3f4'/%3E%3Crect x='14.5' y='10.5' width='3' height='11' rx='1.5' fill='%230a0a0c'/%3E%3C/svg%3E" />
     <meta name="description" content="AccessGuard isolated deterministic browser tests" />
     <title>AccessGuard · 안전 테스트</title>
     <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}" />
+    <script src="/static/theme.js?v={{ asset_version }}"></script>
     <script src="/static/test_console.js?v={{ asset_version }}" defer></script>
   </head>
   <body>
-    <header class="topbar">
-      <div>
-        <p class="eyebrow">ISOLATED TEST CONSOLE · ALLOWLIST ONLY</p>
-        <h1><span aria-hidden="true">🧪</span> AccessGuard Tests</h1>
-        <p class="subtitle">고정된 결정적 테스트만 임시 데이터베이스에서 실행합니다.</p>
-      </div>
-      <div class="page-nav" aria-label="페이지 이동">
-        <a class="nav-link" href="/">역할 포털</a>
-        <a class="nav-link" href="/request">신청자</a>
-        <a class="nav-link" href="/operator">운영자</a>
-        <a class="nav-link" href="/monitor">모니터링</a>
-        <div id="console-health" class="health" role="status" aria-live="polite">
-          <span aria-hidden="true"></span><b>테스트 목록 확인 중</b>
+    <header class="site-nav">
+      <div class="nav-inner">
+        <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">AccessGuard</span></a>
+        <nav class="nav-links" aria-label="페이지 이동">
+          <a href="/">포털</a>
+          <a href="/request">신청자</a>
+          <a href="/operator">운영자</a>
+          <a href="/monitor">관제</a>
+          <a href="/security-tests">보안 테스트</a>
+        </nav>
+        <div class="nav-tools">
+          <div class="seg" role="group" aria-label="언어">
+            <a href="?lang=ko" hreflang="ko" aria-current="true">KO</a><a href="?lang=en" hreflang="en">EN</a>
+          </div>
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="밝기 모드 전환" aria-pressed="false"><i class="ico ico-theme" aria-hidden="true"></i></button>
+          <div id="console-health" class="health" role="status" aria-live="polite"><span aria-hidden="true"></span><b>테스트 목록 확인 중</b></div>
         </div>
       </div>
     </header>
+
+    <section class="page-head">
+      <p class="eyebrow"><span class="idx">DEV</span><span class="sep">/</span>격리 테스트 콘솔 · allowlist only</p>
+      <h1>AccessGuard Tests</h1>
+      <p class="subtitle">고정된 결정적 테스트만 임시 데이터베이스에서 실행합니다.</p>
+    </section>
 
     <main class="layout test-layout">
       <section class="main-column" aria-label="테스트 실행">
         <article class="panel">
           <div class="panel-title">
             <div>
-              <p class="step">SAFE TEST CASES</p>
+              <p class="step">Safe test cases</p>
               <h2>테스트 한 개를 선택하세요</h2>
             </div>
             <span class="boundary green">TEMP DB</span>
@@ -40,14 +51,14 @@
           <div id="case-grid" class="test-case-grid" aria-busy="true"></div>
           <p id="catalog-status" class="status-line" role="status" aria-live="polite">서버가 허용한 테스트 목록을 확인하는 중입니다.</p>
           <button id="run-all" class="primary" type="button" disabled>
-            <span>사용 가능한 안전 테스트 모두 실행</span><span aria-hidden="true">→</span>
+            <span>사용 가능한 안전 테스트 모두 실행</span><i class="ico ico-arrow" aria-hidden="true"></i>
           </button>
         </article>
 
         <article id="test-result-panel" class="panel hidden" aria-labelledby="test-result-title">
           <div class="panel-title">
             <div>
-              <p class="step">RESULT</p>
+              <p class="step">Result</p>
               <h2 id="test-result-title" tabindex="-1">테스트 결과</h2>
             </div>
             <span id="test-result-badge" class="badge">—</span>
@@ -83,7 +94,7 @@
 
         <article id="batch-panel" class="panel hidden" aria-labelledby="batch-title">
           <div class="panel-title compact">
-            <div><p class="step">BATCH</p><h2 id="batch-title">전체 실행 요약</h2></div>
+            <div><p class="step">Batch</p><h2 id="batch-title">전체 실행 요약</h2></div>
           </div>
           <p id="batch-summary" class="lead" role="status" aria-live="polite"></p>
           <div class="data-table-wrap" tabindex="0" aria-label="전체 테스트 실행 결과 표, 좌우로 스크롤할 수 있습니다">
@@ -98,13 +109,13 @@
 
       <aside class="side-column" aria-label="테스트 안전 범위">
         <article class="panel sticky">
-          <div class="panel-title compact"><div><p class="step">SAFETY SCOPE</p><h2>브라우저 테스트 원칙</h2></div></div>
+          <div class="panel-title compact"><div><p class="step">Safety scope</p><h2>브라우저 테스트 원칙</h2></div></div>
           <ol class="layers">
-            <li><b>① 고정 case ID</b><span>임의 명령 없음</span></li>
-            <li><b>② 임시 DB</b><span>실행마다 초기화</span></li>
-            <li><b>③ 격리된 actor</b><span>실제 halt 영향 없음</span></li>
-            <li><b>④ 결정적 검증</b><span>DB·HTTP·audit 비교</span></li>
-            <li><b>⑤ 순차 실행</b><span>동시 테스트 없음</span></li>
+            <li><b>고정 case ID</b><span>임의 명령 없음</span></li>
+            <li><b>임시 DB</b><span>실행마다 초기화</span></li>
+            <li><b>격리된 actor</b><span>실제 halt 영향 없음</span></li>
+            <li><b>결정적 검증</b><span>DB·HTTP·audit 비교</span></li>
+            <li><b>순차 실행</b><span>동시 테스트 없음</span></li>
           </ol>
           <div class="notice privacy-note"><b>입력란이 없는 이유</b><br />브라우저에서 prompt, 파일 경로, 명령 또는 신청 사유를 임의로 전달하지 못하게 합니다.</div>
           <p class="mode">이 화면은 개발용입니다. 서버에서 명시적으로 활성화되고 localhost에서 접근할 때만 사용하십시오.</p>

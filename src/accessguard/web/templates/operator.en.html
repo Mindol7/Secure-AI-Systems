@@ -3,31 +3,52 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230a0a0c'/%3E%3Crect x='6' y='6' width='20' height='20' rx='6' fill='%23f3f3f4'/%3E%3Crect x='14.5' y='10.5' width='3' height='11' rx='1.5' fill='%230a0a0c'/%3E%3C/svg%3E" />
     <meta name="description" content="AccessGuard authenticated help-desk operator console" />
     <title>AccessGuard · Operator Console</title>
     <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}" />
+    <script src="/static/theme.js?v={{ asset_version }}"></script>
     <script src="/static/operator.en.js?v={{ asset_version }}" defer></script>
   </head>
   <body>
-    <header class="topbar">
-      <div>
-        <p class="eyebrow">ROLE 2 · AUTHENTICATED HELP-DESK</p>
-        <h1><span aria-hidden="true">🧑‍💻</span> Operator console</h1>
-        <p class="subtitle">Review prechecked proposals and confirm the exact fixed card.</p>
-      </div>
-      <div class="page-nav" aria-label="Page navigation">
-        <a class="nav-link" href="/">Role portal</a>
-        <a class="nav-link" href="/request">Requester</a>
-        <a class="nav-link" href="/monitor">Monitoring</a>
-        <div id="health" class="health" role="status" aria-live="polite"><span></span><b>Checking service</b></div>
+    <header class="site-nav">
+      <div class="nav-inner">
+        <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">AccessGuard</span></a>
+        <nav class="nav-links" aria-label="Page navigation">
+          <a href="/">Portal</a>
+          <a href="/request">Requester</a>
+          <a href="/operator" aria-current="page">Operator</a>
+          <a href="/monitor">Monitor</a>
+          <a href="/security-tests">Security tests</a>
+        </nav>
+        <div class="nav-tools">
+          <div class="seg" role="group" aria-label="Language">
+            <a href="?lang=ko" hreflang="ko">KO</a><a href="?lang=en" hreflang="en" aria-current="true">EN</a>
+          </div>
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle light mode" aria-pressed="false"><i class="ico ico-theme" aria-hidden="true"></i></button>
+          <div id="health" class="health" role="status" aria-live="polite"><span aria-hidden="true"></span><b>Checking service</b></div>
+        </div>
       </div>
     </header>
+
+    <section class="page-head">
+      <p class="eyebrow"><span class="idx">ROLE 02</span><span class="sep">/</span>Authenticated help-desk</p>
+      <h1>Operator console</h1>
+      <p class="subtitle">Review prechecked proposals and confirm only the one exact card fixed on screen.</p>
+    </section>
+
+    <ol class="steps" aria-label="Progress">
+      <li>Authenticate</li>
+      <li>Proposal queue</li>
+      <li>Confirm card</li>
+      <li>Broker result</li>
+    </ol>
 
     <main class="layout operator-layout">
       <section class="main-column">
         <article id="login-panel" class="panel">
           <div class="panel-title">
-            <div><p class="step">AUTHENTICATION</p><h2>Operator sign-in</h2></div>
+            <div><p class="step">Authentication</p><h2>Operator sign-in</h2></div>
             <span class="boundary green">SESSION REQUIRED</span>
           </div>
           <p class="notice">The proposal queue and approval cards are available only after operator authentication.</p>
@@ -41,36 +62,42 @@
 
         <article id="queue-panel" class="panel hidden" aria-labelledby="queue-title">
           <div class="panel-title">
-            <div><p class="step">PENDING REVIEW</p><h2 id="queue-title">Prechecked proposal queue</h2></div>
+            <div><p class="step">Pending review</p><h2 id="queue-title">Prechecked proposal queue</h2></div>
             <div class="queue-actions"><span id="pending-count" class="boundary amber">0 PENDING</span><button id="refresh-queue" class="secondary" type="button">Refresh</button><button id="logout-button" class="secondary" type="button">Sign out</button></div>
           </div>
           <p class="lead">The queue contains only proposals that passed the deterministic pre-check. It does not include raw reason text or full model output.</p>
           <div id="proposal-queue" class="queue-list" aria-live="polite"></div>
         </article>
 
-        <article id="review-panel" class="panel hidden" aria-labelledby="review-title">
+        <article id="review-panel" class="panel ticket hidden" aria-labelledby="review-title">
           <div class="panel-title">
-            <div><p class="step">FIXED APPROVAL CARD</p><h2 id="review-title" tabindex="-1">Confirm the exact proposed change</h2></div>
+            <div><p class="step">Fixed approval card</p><h2 id="review-title" tabindex="-1">Confirm the exact proposed change</h2></div>
             <span class="boundary green">TB2 · EXECUTION</span>
           </div>
           <div class="notice">The card is rebuilt from stored state. Confirming it starts Broker validation; it does not give the model execution authority.</div>
-          <dl class="facts approval-card-facts">
+          <dl class="ticket-subject">
             <div><dt>Employee</dt><dd id="card-employee">—</dd></div>
             <div><dt>Project</dt><dd id="card-project">—</dd></div>
             <div><dt>Action</dt><dd id="card-action">—</dd></div>
+          </dl>
+          <div class="ticket-diff">
+            <small>Permission change · current → after</small>
+            <p id="card-role-change">—</p>
+          </div>
+          <dl class="facts approval-card-facts">
             <div><dt>Proposed role</dt><dd id="card-proposed-role">—</dd></div>
             <div><dt>Approved role</dt><dd id="card-approved-role">—</dd></div>
-            <div><dt>Current → after</dt><dd id="card-role-change">—</dd></div>
             <div><dt>Work-order version</dt><dd id="card-work-version">—</dd></div>
             <div><dt>Permission version</dt><dd id="card-permission-version">—</dd></div>
           </dl>
-          <p id="card-reference" class="status-line"></p>
-          <button id="confirm-button" class="primary" type="button" disabled><span>Confirm exact card and run BrokerCommit</span><span aria-hidden="true">🔒</span></button>
+          <p id="card-reference" class="ticket-ref"></p>
+          <button id="confirm-button" class="primary" type="button" disabled><span>Confirm exact card and run BrokerCommit</span><i class="ico ico-lock" aria-hidden="true"></i></button>
           <p id="confirm-status" class="error" role="alert"></p>
+          <p class="ticket-note">The confirmation token is bound to this card, its versions, the operator, and the session. It works <b>once</b>, within <b>120 seconds</b>.</p>
         </article>
 
         <article id="commit-panel" class="panel hidden" aria-labelledby="commit-title">
-          <div class="panel-title"><div><p class="step">BROKER RESULT</p><h2 id="commit-title" tabindex="-1">Database and access result</h2></div><span id="commit-badge" class="badge">—</span></div>
+          <div class="panel-title"><div><p class="step">Broker result</p><h2 id="commit-title" tabindex="-1">Database and access result</h2></div><span id="commit-badge" class="badge">—</span></div>
           <p id="commit-message" class="lead"></p>
           <dl class="facts result-facts">
             <div><dt>Decision code</dt><dd id="r-reason">—</dd></div>
@@ -83,13 +110,13 @@
 
       <aside class="side-column">
         <article class="panel sticky">
-          <div class="panel-title compact"><div><p class="step">OPERATOR SCOPE</p><h2>Authority remains bounded</h2></div></div>
+          <div class="panel-title compact"><div><p class="step">Operator scope</p><h2>Authority remains bounded</h2></div></div>
           <ol class="layers">
-            <li><b>① Authenticate</b><span>operator session</span></li>
-            <li><b>② Review</b><span>fixed proposal card</span></li>
-            <li><b>③ Confirm</b><span>one exact card</span></li>
-            <li><b>④ Re-check</b><span>deterministic Broker</span></li>
-            <li><b>⑤ Commit</b><span>permission + audit atomically</span></li>
+            <li><b>Authenticate</b><span>operator session</span></li>
+            <li><b>Review</b><span>fixed proposal card</span></li>
+            <li><b>Confirm</b><span>one exact card</span></li>
+            <li><b>Re-check</b><span>deterministic Broker</span></li>
+            <li><b>Commit</b><span>permission + audit atomically</span></li>
           </ol>
           <div class="notice privacy-note"><b>Still unavailable to the model</b><br />Operator credentials, session cookie, CSRF value, approval token, database handle, and commit function.</div>
           <p class="mode">A confirmation token is bound to the card, versions, operator, and session, and is valid for at most 120 seconds.</p>
