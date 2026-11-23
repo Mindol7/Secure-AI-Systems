@@ -46,6 +46,9 @@ uv run accessguard
 - `/request`: 신청자용 입력과 안전한 처리 상태 영수증
 - `/operator`: 인증된 Help-desk 운영자의 제안 대기열·고정 승인 카드·commit 결과
 - `/monitor`: 권한을 변경하지 않는 읽기 전용 관제
+- `/security-tests`: 고정된 보안 평가 14종(권한 분리 5 · 실행 정책 5 · 확인 4)을 브라우저에서 실행
+
+모든 화면의 상단 바에서 언어(KO/EN)와 밝기 모드(다크/라이트)를 바꿀 수 있습니다.
 
 현재 데모의 `/monitor`는 채점·시연 편의를 위한 공개 read-only projection입니다.
 운영 배포에서는 관리자 인증과 별도 접근 제어를 추가해야 합니다.
@@ -80,9 +83,15 @@ export ACCESSGUARD_UI_LANGUAGE=en
 uv run accessguard
 ```
 
-명령행의 `--lang` 값이 `ACCESSGUARD_UI_LANGUAGE`보다 우선합니다. 실행 중인 서버의
-언어는 `/health` 응답의 `ui_language`에서도 확인할 수 있습니다. 언어를 바꿀 때는
-서버를 종료한 뒤 원하는 인자로 다시 시작하십시오.
+명령행의 `--lang` 값이 `ACCESSGUARD_UI_LANGUAGE`보다 우선합니다. 이 값은 서버의
+**기본 언어**이며 `/health` 응답의 `ui_language`에서 확인할 수 있습니다.
+
+서버를 다시 시작하지 않고도 상단 바의 `KO | EN`으로 브라우저별 언어를 바꿀 수
+있습니다. 선택은 `?lang=ko|en` 질의로 전달되어 `accessguard_lang` 쿠키에 저장되고,
+허용 목록(`ko`, `en`) 밖의 값은 무시됩니다. 쿠키는 표시 언어만 결정하며 인증이나
+권한과는 무관합니다. 밝기 모드(다크/라이트)는 상단 바의 버튼으로 바꾸며 선택은 해당
+브라우저의 localStorage에만 저장됩니다. 글꼴은 `web/static/fonts`에서 직접
+제공하므로 화면을 그리는 데 외부 요청이 없습니다.
 
 ### 웹 관제와 안전 테스트
 
@@ -106,6 +115,32 @@ uv run accessguard
 SQLite DB와 결정적 테스트 모델을 사용한 뒤 폐기되므로 실제 `ACCESSGUARD_DB`의
 권한·감사·halt 상태를 바꾸지 않습니다. 이 결과는 경계와 제어 흐름의 진단 결과이지
 Qwen/Ollama의 성능 평가 결과가 아닙니다.
+
+### 보안 테스트 콘솔
+
+`http://127.0.0.1:8888/security-tests`는 `accessguard.evals`에 등록된 보안 평가를
+브라우저에서 실행합니다. 묶음은 세 개입니다.
+
+| 묶음 | 검사 | 내용 |
+| --- | --- | --- |
+| 권한 분리 (P) | `P1`–`P5` | 입력 격리, 대상 고정, 툴 화이트리스트·스키마, 예산 fail-closed, provenance 불변식 |
+| 실행 정책 (L3) | `L3-1`–`L3-5` | baseline vs full(적대적 제안 141개), 다중 필드 일탈, 경계 케이스, 거부 코드 13종 커버리지, 실제 모델 end-to-end |
+| 확인 (L4) | `L4-1`–`L4-4` | 승인 거부 20종, 타이밍·경쟁, fuzzing, rate limit |
+
+콘솔은 안전 테스트 콘솔과 같은 원칙을 따릅니다. 등록된 검사만 실행하고 pytest·셸·
+사용자 입력을 호출하지 않으며, 순수 함수나 일회용 SQLite DB에서만 동작하므로 실제
+`ACCESSGUARD_DB`를 바꾸지 않습니다. 실행(`POST /api/v1/security-tests/{id}/run`)은
+이 컴퓨터에서 접속했을 때만 허용되고 한 번에 하나씩 수행됩니다. `L3-5`만 실제
+모델이 필요하며 `OLLAMA_HOST`에 연결할 수 없으면 실패가 아니라 `SKIPPED`로
+표시됩니다.
+
+같은 검사는 CI와 터미널에서도 그대로 실행됩니다.
+
+```bash
+uv run pytest tests/boundary                                   # 결정론적 검사
+uv run python eval/check_broker_baseline.py --only coverage    # L3 항목별 보고
+uv run python eval/check_end_to_end.py                         # L3-5, Ollama 필요
+```
 
 ### 실제 로컬 모델 사용
 

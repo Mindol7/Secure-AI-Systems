@@ -51,8 +51,12 @@ from accessguard.common.contracts import (
 )
 from accessguard.common.hashing import canonical_json_sha256
 from accessguard.composition import InProcessAgentTools
-from accessguard.config import REPOSITORY_ROOT, Settings
+from accessguard.config import REPOSITORY_ROOT, SUPPORTED_UI_LANGUAGES, Settings
 from accessguard.demo_model import DeterministicDemoModel
+from accessguard.evals import EvaluationBusyError
+from accessguard.evals import catalog as evaluation_catalog
+from accessguard.evals import is_known as is_known_evaluation
+from accessguard.evals import run_check as run_evaluation
 from accessguard.input import (
     ChangeReasonValidationError,
     HMACApprovalProvenanceVerifier,
@@ -75,6 +79,8 @@ from accessguard.testconsole import DiagnosticBusyError, available_cases, run_ca
 WEB_ROOT = Path(__file__).resolve().parent / "web"
 LOGGER = logging.getLogger(__name__)
 SESSION_COOKIE = "accessguard_session"
+LANGUAGE_COOKIE = "accessguard_lang"
+LOCAL_CLIENTS = frozenset({"127.0.0.1", "::1", "testclient"})
 CHANGE_REASON_LABELS_EN = {
     "TEMP_PROJECT": "Temporary project assignment",
     "INCIDENT_RESPONSE": "Incident or security response",
@@ -194,6 +200,8 @@ def _asset_version(ui_language: str = "ko") -> str:
         f"operator{suffix}.js",
         f"monitor{suffix}.js",
         f"test_console{suffix}.js",
+        "security_tests.js",
+        "theme.js",
     ):
         digest.update((WEB_ROOT / "static" / name).read_bytes())
     return digest.hexdigest()[:12]
@@ -331,76 +339,100 @@ def create_app(
 
     templates = Jinja2Templates(directory=str(WEB_ROOT / "templates"))
     app.mount("/static", StaticFiles(directory=str(WEB_ROOT / "static")), name="static")
-    template_suffix = ".en" if cfg.ui_language == "en" else ""
-    asset_version = _asset_version(cfg.ui_language)
+    asset_versions = {
+        language: _asset_version(language) for language in sorted(SUPPORTED_UI_LANGUAGES)
+    }
+
+    def page_language(request: Request) -> str:
+        """UI language for one request: ``?lang=``, then the cookie, then the default.
+
+        Only the allowlisted codes are ever accepted; anything else falls through.
+        """
+
+        for candidate in (request.query_params.get("lang"), request.cookies.get(LANGUAGE_COOKIE)):
+            if candidate in SUPPORTED_UI_LANGUAGES:
+                return candidate
+        return cfg.ui_language
+
+    def render_page(
+        request: Request, name: str, context: dict[str, object] | None = None
+    ) -> HTMLResponse:
+        language = page_language(request)
+        response = templates.TemplateResponse(
+            request=request,
+            name=f"{name}{'.en' if language == 'en' else ''}.html",
+            context={
+                **(context or {}),
+                "asset_version": asset_versions[language],
+                "ui_language": language,
+            },
+        )
+        if request.query_params.get("lang") in SUPPORTED_UI_LANGUAGES:
+            # Remember an explicit choice. The value is a display preference only.
+            response.set_cookie(
+                LANGUAGE_COOKIE,
+                language,
+                max_age=365 * 24 * 3600,
+                httponly=True,
+                samesite="lax",
+                secure=cfg.cookie_secure,
+                path="/",
+            )
+        return response
 
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     def index(request: Request) -> HTMLResponse:
-        return templates.TemplateResponse(
-            request=request,
-            name=f"index{template_suffix}.html",
-            context={
+        return render_page(
+            request,
+            "index",
+            {
                 "port": cfg.port,
                 "model_mode": cfg.model_mode,
                 "database_name": cfg.database_path.name,
-                "asset_version": asset_version,
-                "ui_language": cfg.ui_language,
                 "test_console_enabled": cfg.enable_test_console,
             },
         )
 
     @app.get("/request", response_class=HTMLResponse, include_in_schema=False)
     def request_page(request: Request) -> HTMLResponse:
-        return templates.TemplateResponse(
-            request=request,
-            name=f"request{template_suffix}.html",
-            context={
+        return render_page(
+            request,
+            "request",
+            {
                 "port": cfg.port,
-                "change_reasons": _change_reason_options(cfg.ui_language),
-                "asset_version": asset_version,
-                "ui_language": cfg.ui_language,
+                "change_reasons": _change_reason_options(page_language(request)),
             },
         )
 
     @app.get("/operator", response_class=HTMLResponse, include_in_schema=False)
     def operator_page(request: Request) -> HTMLResponse:
-        return templates.TemplateResponse(
-            request=request,
-            name=f"operator{template_suffix}.html",
-            context={
-                "port": cfg.port,
-                "asset_version": asset_version,
-                "ui_language": cfg.ui_language,
-            },
-        )
+        return render_page(request, "operator", {"port": cfg.port})
 
     @app.get("/monitor", response_class=HTMLResponse, include_in_schema=False)
     def monitor_page(request: Request) -> HTMLResponse:
-        return templates.TemplateResponse(
-            request=request,
-            name=f"monitor{template_suffix}.html",
-            context={
-                "asset_version": asset_version,
-                "ui_language": cfg.ui_language,
-                "test_console_enabled": cfg.enable_test_console,
-            },
+        return render_page(
+            request, "monitor", {"test_console_enabled": cfg.enable_test_console}
+        )
+
+    @app.get("/security-tests", response_class=HTMLResponse, include_in_schema=False)
+    def security_tests_page(request: Request) -> HTMLResponse:
+        return render_page(
+            request,
+            "security_tests",
+            {"model_mode": cfg.model_mode, "ollama_host": cfg.ollama_host},
         )
 
     def require_test_console(request: Request) -> None:
         if not cfg.enable_test_console:
             raise HTTPException(404, "local test console is disabled")
         client_host = request.client.host if request.client else ""
-        if client_host not in {"127.0.0.1", "::1", "testclient"}:
+        if client_host not in LOCAL_CLIENTS:
             raise HTTPException(403, "test console is available only from this machine")
 
     @app.get("/test-console", response_class=HTMLResponse, include_in_schema=False)
     def test_console_page(request: Request) -> HTMLResponse:
         require_test_console(request)
-        return templates.TemplateResponse(
-            request=request,
-            name=f"test_console{template_suffix}.html",
-            context={"asset_version": asset_version, "ui_language": cfg.ui_language},
-        )
+        return render_page(request, "test_console")
 
     @app.get("/health")
     def health() -> dict[str, object]:
@@ -816,6 +848,30 @@ def create_app(
         try:
             return run_case(case_id, app_factory=create_app, base_settings=cfg)
         except DiagnosticBusyError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @app.get("/api/v1/security-tests")
+    def security_tests() -> dict[str, object]:
+        """Allowlist of the fixed security evaluations the console may run."""
+
+        return {
+            "isolated_state": True,
+            "arbitrary_commands": False,
+            "suites": evaluation_catalog(),
+        }
+
+    @app.post("/api/v1/security-tests/{check_id}/run")
+    def execute_security_test(check_id: str, request: Request) -> dict[str, object]:
+        """Run one registered evaluation. Takes no input and never touches live data."""
+
+        client_host = request.client.host if request.client else ""
+        if client_host not in LOCAL_CLIENTS:
+            raise HTTPException(403, "security tests can be run only from this machine")
+        if not is_known_evaluation(check_id):
+            raise HTTPException(404, "unknown security test")
+        try:
+            return run_evaluation(check_id, app_factory=create_app, base_settings=cfg)
+        except EvaluationBusyError as exc:
             raise HTTPException(409, str(exc)) from exc
 
     @app.get("/api/v1/traces/{run_id}", include_in_schema=False)

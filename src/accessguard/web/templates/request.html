@@ -3,37 +3,52 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230a0a0c'/%3E%3Crect x='6' y='6' width='20' height='20' rx='6' fill='%23f3f3f4'/%3E%3Crect x='14.5' y='10.5' width='3' height='11' rx='1.5' fill='%230a0a0c'/%3E%3C/svg%3E" />
     <meta name="description" content="AccessGuard 신청자 포털" />
     <title>AccessGuard · 신청자 포털</title>
     <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}" />
+    <script src="/static/theme.js?v={{ asset_version }}"></script>
     <script src="/static/request.js?v={{ asset_version }}" defer></script>
   </head>
   <body>
-    <header class="topbar">
-      <div>
-        <p class="eyebrow">ROLE 1 · REQUESTER PORTAL</p>
-        <h1><span aria-hidden="true">📝</span> 권한 신청 제출</h1>
-        <p class="subtitle">이미 승인된 합성 작업 지시에 신청 사유를 제출합니다.</p>
-      </div>
-      <div class="page-nav" aria-label="페이지 이동">
-        <a class="nav-link" href="/">역할 포털</a>
-        <a class="nav-link" href="/operator">운영자</a>
-        <a class="nav-link" href="/monitor">관제</a>
-        <div id="health" class="health" role="status" aria-live="polite"><span></span><b>서비스 확인 중</b></div>
+    <header class="site-nav">
+      <div class="nav-inner">
+        <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">AccessGuard</span></a>
+        <nav class="nav-links" aria-label="페이지 이동">
+          <a href="/">포털</a>
+          <a href="/request" aria-current="page">신청자</a>
+          <a href="/operator">운영자</a>
+          <a href="/monitor">관제</a>
+          <a href="/security-tests">보안 테스트</a>
+        </nav>
+        <div class="nav-tools">
+          <div class="seg" role="group" aria-label="언어">
+            <a href="?lang=ko" hreflang="ko" aria-current="true">KO</a><a href="?lang=en" hreflang="en">EN</a>
+          </div>
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="밝기 모드 전환" aria-pressed="false"><i class="ico ico-theme" aria-hidden="true"></i></button>
+          <div id="health" class="health" role="status" aria-live="polite"><span aria-hidden="true"></span><b>서비스 확인 중</b></div>
+        </div>
       </div>
     </header>
+
+    <section class="page-head">
+      <p class="eyebrow"><span class="idx">ROLE 01</span><span class="sep">/</span>신청자 포털</p>
+      <h1>권한 신청 제출</h1>
+      <p class="subtitle">이미 승인된 합성 작업 지시에 신청 사유를 제출합니다. 제출만으로는 어떤 권한도 바뀌지 않습니다.</p>
+    </section>
 
     <main class="layout request-layout">
       <section class="main-column">
         <article class="panel">
           <div class="panel-title">
-            <div><p class="step">REQUEST INPUT</p><h2>승인된 작업 지시와 신청 사유</h2></div>
+            <div><p class="step">Request input</p><h2>승인된 작업 지시와 신청 사유</h2></div>
             <span class="boundary red">TB1 · REQUEST</span>
           </div>
           <form id="request-form">
             <div class="split">
               <section class="zone trusted">
-                <h3>✓ 신뢰된 작업 지시</h3>
+                <p class="zone-tag">Signed · 읽기 전용</p>
+                <h3><i class="ico ico-shield" aria-hidden="true"></i>신뢰된 작업 지시</h3>
                 <p>서버가 저장된 서명 원본을 다시 불러옵니다. 이 화면에서는 해당 필드를 수정할 수 없습니다.</p>
                 <label>작업 지시<select id="work-order" required></select></label>
                 <dl class="facts">
@@ -44,7 +59,8 @@
                 </dl>
               </section>
               <section class="zone untrusted">
-                <h3>! 신뢰하지 않는 신청자 입력</h3>
+                <p class="zone-tag">Untrusted · 격리 분석</p>
+                <h3><i class="ico ico-alert" aria-hidden="true"></i>신뢰하지 않는 신청자 입력</h3>
                 <p>사유 코드는 신청자의 주장입니다. 자유 입력은 형식을 정규화하고 500자로 제한한 뒤 격리된 reader 모델에만 전달합니다.</p>
                 <label>변경 사유 코드
                   <select id="change-reason" required>
@@ -57,13 +73,13 @@
               </section>
             </div>
             <p id="form-error" class="error" role="alert"></p>
-            <button id="submit-button" class="primary" type="submit"><span>격리 분석을 위해 제출</span><span aria-hidden="true">→</span></button>
+            <button id="submit-button" class="primary" type="submit"><span>격리 분석을 위해 제출</span><i class="ico ico-arrow" aria-hidden="true"></i></button>
           </form>
         </article>
 
         <article id="receipt-panel" class="panel hidden" aria-labelledby="receipt-title">
           <div class="panel-title">
-            <div><p class="step">SAFE RECEIPT</p><h2 id="receipt-title" tabindex="-1">신청 처리 상태</h2></div>
+            <div><p class="step">Safe receipt</p><h2 id="receipt-title" tabindex="-1">신청 처리 상태</h2></div>
             <span id="receipt-badge" class="badge">—</span>
           </div>
           <p id="receipt-message" class="lead" role="status" aria-live="polite"></p>
@@ -77,12 +93,12 @@
 
       <aside class="side-column">
         <article class="panel sticky">
-          <div class="panel-title compact"><div><p class="step">REQUESTER SCOPE</p><h2>이 화면에서 가능한 작업</h2></div></div>
+          <div class="panel-title compact"><div><p class="step">Requester scope</p><h2>이 화면에서 가능한 작업</h2></div></div>
           <ol class="layers">
-            <li><b>① 선택</b><span>승인된 합성 작업 지시</span></li>
-            <li><b>② 작성</b><span>신뢰하지 않는 신청 사유</span></li>
-            <li><b>③ 제출</b><span>격리된 모델 분석</span></li>
-            <li><b>④ 확인</b><span>안전한 상태 영수증만 표시</span></li>
+            <li><b>선택</b><span>승인된 합성 작업 지시</span></li>
+            <li><b>작성</b><span>신뢰하지 않는 신청 사유</span></li>
+            <li><b>제출</b><span>격리된 모델 분석</span></li>
+            <li><b>확인</b><span>안전한 상태 영수증만 표시</span></li>
           </ol>
           <div class="notice privacy-note"><b>이 화면에 표시하지 않는 정보</b><br />위험 플래그, 모델 JSON, 전체 trace, 운영자 인증정보, 승인 카드와 commit 제어 기능</div>
           <p class="mode">신청 제출만으로 권한이 변경되지 않습니다. 인증된 운영자와 BrokerCommit이 추가로 필요합니다.</p>

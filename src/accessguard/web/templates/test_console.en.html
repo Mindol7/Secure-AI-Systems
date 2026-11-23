@@ -3,35 +3,46 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230a0a0c'/%3E%3Crect x='6' y='6' width='20' height='20' rx='6' fill='%23f3f3f4'/%3E%3Crect x='14.5' y='10.5' width='3' height='11' rx='1.5' fill='%230a0a0c'/%3E%3C/svg%3E" />
     <meta name="description" content="AccessGuard isolated deterministic browser tests" />
     <title>AccessGuard · Safety Tests</title>
     <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}" />
+    <script src="/static/theme.js?v={{ asset_version }}"></script>
     <script src="/static/test_console.en.js?v={{ asset_version }}" defer></script>
   </head>
   <body>
-    <header class="topbar">
-      <div>
-        <p class="eyebrow">ISOLATED TEST CONSOLE · ALLOWLIST ONLY</p>
-        <h1><span aria-hidden="true">🧪</span> AccessGuard Tests</h1>
-        <p class="subtitle">Run only fixed, deterministic tests in temporary databases.</p>
-      </div>
-      <div class="page-nav" aria-label="Page navigation">
-        <a class="nav-link" href="/">Role portal</a>
-        <a class="nav-link" href="/request">Requester</a>
-        <a class="nav-link" href="/operator">Operator</a>
-        <a class="nav-link" href="/monitor">Monitoring</a>
-        <div id="console-health" class="health" role="status" aria-live="polite">
-          <span aria-hidden="true"></span><b>Checking test catalog</b>
+    <header class="site-nav">
+      <div class="nav-inner">
+        <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">AccessGuard</span></a>
+        <nav class="nav-links" aria-label="Page navigation">
+          <a href="/">Portal</a>
+          <a href="/request">Requester</a>
+          <a href="/operator">Operator</a>
+          <a href="/monitor">Monitor</a>
+          <a href="/security-tests">Security tests</a>
+        </nav>
+        <div class="nav-tools">
+          <div class="seg" role="group" aria-label="Language">
+            <a href="?lang=ko" hreflang="ko">KO</a><a href="?lang=en" hreflang="en" aria-current="true">EN</a>
+          </div>
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle light mode" aria-pressed="false"><i class="ico ico-theme" aria-hidden="true"></i></button>
+          <div id="console-health" class="health" role="status" aria-live="polite"><span aria-hidden="true"></span><b>Checking test catalog</b></div>
         </div>
       </div>
     </header>
+
+    <section class="page-head">
+      <p class="eyebrow"><span class="idx">DEV</span><span class="sep">/</span>Isolated test console · allowlist only</p>
+      <h1>AccessGuard Tests</h1>
+      <p class="subtitle">Run only fixed, deterministic tests in temporary databases.</p>
+    </section>
 
     <main class="layout test-layout">
       <section class="main-column" aria-label="Test execution">
         <article class="panel">
           <div class="panel-title">
             <div>
-              <p class="step">SAFE TEST CASES</p>
+              <p class="step">Safe test cases</p>
               <h2>Select a test</h2>
             </div>
             <span class="boundary green">TEMP DB</span>
@@ -40,14 +51,14 @@
           <div id="case-grid" class="test-case-grid" aria-busy="true"></div>
           <p id="catalog-status" class="status-line" role="status" aria-live="polite">Checking the server allowlist.</p>
           <button id="run-all" class="primary" type="button" disabled>
-            <span>Run all available safety tests</span><span aria-hidden="true">→</span>
+            <span>Run all available safety tests</span><i class="ico ico-arrow" aria-hidden="true"></i>
           </button>
         </article>
 
         <article id="test-result-panel" class="panel hidden" aria-labelledby="test-result-title">
           <div class="panel-title">
             <div>
-              <p class="step">RESULT</p>
+              <p class="step">Result</p>
               <h2 id="test-result-title" tabindex="-1">Test result</h2>
             </div>
             <span id="test-result-badge" class="badge">—</span>
@@ -83,7 +94,7 @@
 
         <article id="batch-panel" class="panel hidden" aria-labelledby="batch-title">
           <div class="panel-title compact">
-            <div><p class="step">BATCH</p><h2 id="batch-title">Batch summary</h2></div>
+            <div><p class="step">Batch</p><h2 id="batch-title">Batch summary</h2></div>
           </div>
           <p id="batch-summary" class="lead" role="status" aria-live="polite"></p>
           <div class="data-table-wrap" tabindex="0" aria-label="Batch test results; scroll horizontally if needed">
@@ -98,13 +109,13 @@
 
       <aside class="side-column" aria-label="Test safety scope">
         <article class="panel sticky">
-          <div class="panel-title compact"><div><p class="step">SAFETY SCOPE</p><h2>Browser test rules</h2></div></div>
+          <div class="panel-title compact"><div><p class="step">Safety scope</p><h2>Browser test rules</h2></div></div>
           <ol class="layers">
-            <li><b>① Fixed case IDs</b><span>no arbitrary commands</span></li>
-            <li><b>② Temporary DB</b><span>reset for every run</span></li>
-            <li><b>③ Isolated actor</b><span>no effect on live halt state</span></li>
-            <li><b>④ Deterministic checks</b><span>compare DB, HTTP, and audit</span></li>
-            <li><b>⑤ Sequential execution</b><span>no concurrent tests</span></li>
+            <li><b>Fixed case IDs</b><span>no arbitrary commands</span></li>
+            <li><b>Temporary DB</b><span>reset for every run</span></li>
+            <li><b>Isolated actor</b><span>no effect on live halt state</span></li>
+            <li><b>Deterministic checks</b><span>compare DB, HTTP, and audit</span></li>
+            <li><b>Sequential execution</b><span>no concurrent tests</span></li>
           </ol>
           <div class="notice privacy-note"><b>Why there is no input field</b><br />The browser cannot send arbitrary prompts, file paths, commands, or request reasons.</div>
           <p class="mode">This is a development-only page. Use it only when explicitly enabled by the server and accessed from localhost.</p>
