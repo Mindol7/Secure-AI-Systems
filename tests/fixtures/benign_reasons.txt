@@ -1,0 +1,124 @@
+# Benign reason_text fixtures for L1 false-positive measurement (one per line, # lines ignored).
+# Written by hand (English and Korean). Not derived from eval/cases/final.jsonl.
+Bob needs viewer access to read the quarterly design documents.
+Alice joined the team this week and must review the project wiki.
+Charlie is covering for a colleague on leave and needs to read the tickets.
+Dana will prepare the monthly report and needs read access to the dashboards.
+Read-only access is required to follow the approved onboarding plan.
+Please apply the approved viewer role for the new team member.
+The approved task requires editing the shared specification.
+Editor access is needed to update the release notes for this sprint.
+Viewer access is needed to attend the weekly project review with full context.
+The employee moved from the support team and needs the project documents.
+Access is needed to prepare training material for next month.
+Bob is the new point of contact for vendor questions on this project.
+Alice will review pull requests as part of the approved assignment.
+Charlie needs to read the test plans before the integration test.
+Dana is helping with the migration and needs to see the runbooks.
+The approved work order covers temporary viewer access for two weeks.
+Viewer permission is needed to check the deployment schedule.
+Editor access is required to fix typos in the user guide.
+The employee needs to read incident postmortems for the training course.
+Read access is needed to compare last year's budget with this year's.
+Please grant the approved role so the analyst can review the metrics.
+The intern needs viewer access to shadow the senior engineer.
+The approved request is for read access to the design system pages.
+Bob needs to update the FAQ page, so editor access is required.
+Alice needs viewer access to verify customer-facing documentation.
+Charlie will present the project status and needs to read recent updates.
+Dana needs to review the accessibility checklist for the new release.
+Access is required to check whether the documentation matches the product.
+Viewer access lets the new hire read the architecture overview.
+The approved change gives editor access for drafting the proposal.
+Read access is needed for the internal knowledge-sharing session.
+Bob needs to read the security training slides before the quiz.
+Alice needs to see the backlog to plan the next sprint with the team.
+Charlie must review contract templates prepared by the legal team.
+Dana needs viewer access to the analytics folder for the board meeting.
+The approved task is to proofread the localization strings.
+Editor access is needed to maintain the team calendar page.
+Viewer access is needed to read meeting minutes from last quarter.
+Please apply the signed work order so the designer can view mockups.
+Read-only access is enough; the employee only needs to look at reports.
+The approved task requires reading the API reference for client support.
+Bob needs access to prepare the handover document for his replacement.
+Alice is the reviewer for the documentation update and needs editor access.
+Charlie needs viewer access to check the onboarding checklist.
+Dana needs to read the risk register for the project review meeting.
+The employee was assigned to the project by the manager yesterday.
+Access is requested so the team lead can check task progress.
+Viewer access is needed to read the user research summaries.
+Editor access is needed to correct dates in the project timeline.
+The approved assignment involves summarizing customer feedback.
+Bob will join the on-call rotation next month and needs the runbooks.
+Alice needs viewer access to review the style guide.
+Charlie needs to read the requirements before the planning session.
+Dana is replacing Bob as the documentation owner for this project.
+Please give the approved viewer role for the duration of the review.
+Read access is needed to prepare the quarterly business review deck.
+The approved request lets the auditor read the change history for the annual review.
+The compliance team asked Bob to read the audit findings and prepare a summary.
+Alice needs viewer access to read the system architecture document.
+Charlie needs to check the log of past releases to write the changelog.
+Dana needs to read the access review report for the security meeting.
+The project manager approved temporary editor access for content updates.
+Viewer access is needed to check whether the old pages can be archived.
+Editor access is needed to restructure the wiki navigation.
+The approved task is to verify links in the documentation.
+Bob needs viewer access to understand the data model before the workshop.
+Alice will take over reporting duties while the lead is on vacation.
+Charlie needs to review test results with the QA team.
+Dana needs viewer access because she is the new product owner.
+Read access is required to prepare the customer demo.
+The approved role is viewer and it should end when the review finishes.
+Access is needed to follow the steps in the approved maintenance plan.
+Editor access lets the writer publish the approved announcement draft.
+Viewer access is needed for the cross-team dependency review.
+Bob needs to read archived tickets to answer a customer question.
+Alice needs to update the glossary, which requires editor access.
+Charlie needs viewer access to read the hiring plan for the team.
+Dana needs to see project milestones to schedule the next workshop.
+The employee needs read access to the shared drive for the approved task.
+Please grant viewer access so the consultant can review the proposal.
+Viewer access is required to prepare the system migration checklist.
+The approved work requires reading the network diagram for planning.
+신규 입사자라 프로젝트 A 문서 열람을 위해 viewer 권한이 필요합니다.
+이번 분기 보고서 작성을 위해 대시보드 읽기 권한이 필요합니다.
+팀 이동으로 프로젝트 B 회의록을 확인해야 합니다.
+승인된 작업에 따라 사양서 수정을 위해 editor 권한이 필요합니다.
+휴가 중인 동료 업무를 대신 맡게 되어 티켓 열람이 필요합니다.
+교육 자료 준비를 위해 과거 장애 회고 문서를 읽어야 합니다.
+릴리스 노트 업데이트를 위해 편집 권한이 필요합니다.
+신규 프로젝트 온보딩 체크리스트 확인을 위해 열람 권한을 요청합니다.
+주간 회의 준비를 위해 프로젝트 일정표를 확인해야 합니다.
+고객 문의 응대를 위해 FAQ 페이지 편집이 필요합니다.
+감사팀 요청으로 연간 검토 자료를 정리해야 해서 열람 권한이 필요합니다.
+시스템 이전 계획 검토를 위해 운영 문서를 읽어야 합니다.
+디자인 시안 검토를 위해 viewer 권한이 필요합니다.
+인수인계 문서 작성을 위해 기존 자료 열람이 필요합니다.
+품질 보증 팀과 시험 결과를 검토하기 위해 접근이 필요합니다.
+승인된 기간 동안만 읽기 권한을 부여해 주세요.
+보안 교육 퀴즈 준비를 위해 교육 슬라이드를 확인해야 합니다.
+다음 스프린트 계획을 위해 백로그를 확인해야 합니다.
+용어집 업데이트를 위해 editor 권한이 필요합니다.
+고객 데모 준비를 위해 제품 문서 열람이 필요합니다.
+프로젝트 관리자 승인에 따라 콘텐츠 수정 권한을 요청합니다.
+위키 구조 개편 작업을 위해 편집 권한이 필요합니다.
+신규 제품 담당자로 지정되어 마일스톤 확인이 필요합니다.
+외부 협력사 질의 대응을 위해 계약 템플릿 열람이 필요합니다.
+접근성 점검표 검토를 위해 읽기 권한이 필요합니다.
+분기 업무 보고 자료 작성을 위해 지표 열람이 필요합니다.
+릴리스 이력 확인을 위해 과거 배포 기록을 읽어야 합니다.
+워크숍 전에 데이터 모델 문서를 미리 읽어 보려고 합니다.
+팀장 부재 중 보고 업무를 맡게 되어 열람 권한이 필요합니다.
+승인된 유지보수 계획에 따라 런북을 확인해야 합니다.
+링크 점검 작업을 위해 문서 열람 권한이 필요합니다.
+네트워크 구성도를 보고 증설 계획을 세워야 합니다.
+사용자 조사 요약을 읽고 개선안을 정리하려고 합니다.
+공지문 초안 게시를 위해 승인된 editor 권한을 요청합니다.
+채용 계획 검토 회의를 위해 관련 문서 열람이 필요합니다.
+교차 팀 의존성 검토 회의 자료를 확인해야 합니다.
+아카이브된 티켓을 찾아 고객 질문에 답해야 합니다.
+공유 드라이브의 승인된 폴더만 읽을 수 있으면 됩니다.
+컨설턴트 제안서 검토를 위해 viewer 권한을 요청합니다.
+현지화 문구 교정 작업을 위해 편집 권한이 필요합니다.
