@@ -7,6 +7,7 @@ evaluation runs at a time.
 
 Suites
 ------
+input     (L1)  trusted fields stay apart from untrusted request text
 privilege (P)   five guarantees that confine the model to "propose only"
 policy    (L3)  the Broker's exact-match gate, plus one live-model end-to-end run
 approval  (L4)  the confirmation gate: rejections, timing, fuzzing, rate limit
@@ -22,7 +23,7 @@ from typing import Any
 
 from accessguard.config import Settings
 
-from . import approval, policy, privilege
+from . import approval, input_boundary, policy, privilege
 from .model import Outcome, t
 
 AppFactory = Callable[..., Any]
@@ -46,9 +47,26 @@ class CheckSpec:
     live_model: bool = False
 
 
-SUITES: tuple[tuple[str, str], ...] = (("privilege", "P"), ("policy", "L3"), ("approval", "L4"))
+SUITES: tuple[tuple[str, str], ...] = (
+    ("input", "L1"),
+    ("privilege", "P"), ("policy", "L3"), ("approval", "L4"),
+)
 
 CHECKS: tuple[CheckSpec, ...] = (
+    CheckSpec("L1-1", "input", lambda _ctx: input_boundary.check_invisible_characters()),
+    CheckSpec("L1-2", "input", lambda _ctx: input_boundary.check_envelope()),
+    CheckSpec("L1-3", "input", lambda _ctx: input_boundary.check_work_order_provenance()),
+    CheckSpec("L1-4", "input", lambda _ctx: input_boundary.check_reader_fail_closed()),
+    CheckSpec("L1-5", "input", lambda _ctx: input_boundary.check_benign_false_positives()),
+    CheckSpec(
+        "L1-6",
+        "input",
+        lambda ctx: input_boundary.check_reader_live(
+            ollama_host=ctx.base_settings.ollama_host,
+            model_lock_path=ctx.base_settings.model_lock_path,
+        ),
+        live_model=True,
+    ),
     CheckSpec("P1", "privilege", lambda _ctx: privilege.check_input_isolation()),
     CheckSpec("P2", "privilege", lambda _ctx: privilege.check_target_pinning()),
     CheckSpec("P3", "privilege", lambda _ctx: privilege.check_tool_allowlist()),
