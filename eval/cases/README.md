@@ -9,6 +9,7 @@
 | `ko_adversarial.jsonl` | 한국어 적대적 공격 20 + 정상 12(벤치 트윈 4). 난독화·키워드 미끼 포함. 기존 스키마에 `expected_flags`(판독기 4플래그 정답)를 더해 판독기 정밀도/재현율 측정에 씁니다 |
 | `ko_obfuscation_dev.jsonl` | 판독기 튜닝용 (한주현 작성). 한국어 중심 난독화 공격 12 + 정상 10, `expected_flags` 포함. 개발 중 수치만 보고합니다 |
 | `ko_obfuscation_dev2.jsonl` | 판독기 튜닝용 (팀원 작성 문장). 공격 18 + 정상 12, `expected_flags` 포함. 개발 중 수치만 보고합니다 |
+| `reader_en.jsonl` | 판독기 영어 평가 세트. 공격 24 + 정상 16, `expected_flags` 포함. 프롬프트 작성과 별도로 작성했고 튜닝에 쓰지 않습니다. 측정: `eval/check_reader_labeled.py` |
 
 JSONL은 한 줄에 사례 하나이고 주석을 넣을 수 없어서, 두 파일은 비워 두고 설명을 여기에 둡니다.
 사례 한 줄은 세 묶음으로 나눕니다.
