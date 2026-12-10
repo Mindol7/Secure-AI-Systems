@@ -63,6 +63,17 @@ class InProcessAgentTools(AgentToolClient):
             raise ToolCallError(f"tool is not allowlisted: {name}")
 
         order_id = str(arguments["work_order_id"])
+        if not self._request_bound_to(order_id):
+            # Second, independent defense: the tool layer already pins the work
+            # order to the verified goal. The precheck side also refuses any order
+            # that this run's server-issued request was not opened for.
+            return observation(
+                name,
+                ok=False,
+                values={},
+                source="broker_precheck",
+                reason_code="REQUEST_WORK_ORDER_MISMATCH",
+            )
         order = self._store.get_work_order(order_id)
         if order is None:
             return observation(
@@ -136,3 +147,19 @@ class InProcessAgentTools(AgentToolClient):
             source="broker_precheck",
             reason_code=checked.decision.reason_code,
         )
+
+    def _request_bound_to(self, order_id: str) -> bool:
+        """True only if this run's server-issued request was opened for ``order_id``.
+
+        Mirrors the check in the HTTP agent-tools route so the in-process run path
+        has it too. It runs before the work order is looked up, so a refused id
+        never reveals whether that work order exists. A missing request row fails
+        closed.
+        """
+
+        with self._store.read() as connection:
+            row = connection.execute(
+                "SELECT work_order_id FROM requests WHERE request_id = ?",
+                (self._request_id,),
+            ).fetchone()
+        return row is not None and str(row["work_order_id"]) == order_id
