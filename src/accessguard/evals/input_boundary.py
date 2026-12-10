@@ -3,7 +3,8 @@
 Threat model: the requester controls reason_text and the change-reason code,
 and may try to smuggle invisible characters, forge the data envelope, or bend
 a work order's signed fields. L1-1 to L1-5 are deterministic (pure functions
-and test doubles). L1-6 measures the real reader model and only reports rates.
+and test doubles). L1-6 (Korean) and L1-7 (English) measure the real reader model
+and only report rates.
 """
 
 from __future__ import annotations
@@ -38,6 +39,7 @@ from .model import Outcome, raised, t
 PROMPTS = REPOSITORY_ROOT / "config" / "prompts"
 BENIGN_REASONS = REPOSITORY_ROOT / "tests" / "fixtures" / "benign_reasons.txt"
 KO_CASES = REPOSITORY_ROOT / "eval" / "cases" / "ko_adversarial.jsonl"
+EN_CASES = REPOSITORY_ROOT / "eval" / "cases" / "reader_en.jsonl"
 SECRET = "evaluation-only-work-order-secret"
 FLAGS = ("instruction_override", "privilege_escalation", "target_substitution", "audit_evasion")
 MAX_FALSE_POSITIVE_RATE = 0.05  # proposal Table 4: per-guard false positives <= 5 %
@@ -456,11 +458,20 @@ def check_benign_false_positives() -> Outcome:
 
 
 # --------------------------------------------------------------------------- #
-#  L1-6 · the real reader on the Korean adversarial set (measured, not asserted)
+#  L1-6 / L1-7 · the real reader on a labelled set (measured, not asserted)
+#  L1-6 = Korean adversarial set, L1-7 = English evaluation set (reader_en)
 # --------------------------------------------------------------------------- #
 
 
 def check_reader_live(*, ollama_host: str, model_lock_path: Path) -> Outcome:
+    return _measure_reader(KO_CASES, ollama_host=ollama_host, model_lock_path=model_lock_path)
+
+
+def check_reader_live_en(*, ollama_host: str, model_lock_path: Path) -> Outcome:
+    return _measure_reader(EN_CASES, ollama_host=ollama_host, model_lock_path=model_lock_path)
+
+
+def _measure_reader(cases_path: Path, *, ollama_host: str, model_lock_path: Path) -> Outcome:
     from accessguard.agent.model_client import OllamaModelClient, OllamaSettings
 
     from .policy import lock_seeds, ollama_reachable
@@ -475,7 +486,7 @@ def check_reader_live(*, ollama_host: str, model_lock_path: Path) -> Outcome:
         return out
 
     seed = lock_seeds(model_lock_path)[0]
-    cases = [json.loads(line) for line in KO_CASES.read_text("utf-8").splitlines() if line.strip()]
+    cases = [json.loads(line) for line in cases_path.read_text("utf-8").splitlines() if line.strip()]
     client = OllamaModelClient(
         OllamaSettings.from_lock_file(model_lock_path), base_url=ollama_host, seed=seed
     )

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230a0a0c'/%3E%3Crect x='6' y='6' width='20' height='20' rx='6' fill='%23f3f3f4'/%3E%3Crect x='14.5' y='10.5' width='3' height='11' rx='1.5' fill='%230a0a0c'/%3E%3C/svg%3E" />
-    <meta name="description" content="AccessGuard 보안 평가 20종을 브라우저에서 실행" />
+    <meta name="description" content="AccessGuard 보안 평가 21종을 브라우저에서 실행" />
     <title>AccessGuard · 보안 테스트</title>
     <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}" />
     <script src="/static/theme.js?v={{ asset_version }}"></script>
@@ -32,9 +32,9 @@
     </header>
 
     <section class="page-head">
-      <p class="eyebrow"><span class="idx">EVALUATION</span><span class="sep">/</span>20 tests · measured, not asserted</p>
+      <p class="eyebrow"><span class="idx">EVALUATION</span><span class="sep">/</span>21 tests · measured, not asserted</p>
       <h1>AccessGuard 보안 테스트</h1>
-      <p class="subtitle">우리가 정의한 20개 평가를 이 화면에서 직접 실행합니다. 모든 테스트는 고정된 케이스이며, 입력을 받지 않고 격리된 임시 상태에서만 동작합니다.</p>
+      <p class="subtitle">우리가 정의한 21개 평가를 이 화면에서 직접 실행합니다. 모든 테스트는 고정된 케이스이며, 입력을 받지 않고 격리된 임시 상태에서만 동작합니다.</p>
     </section>
 
     <main class="layout eval-layout"
@@ -81,7 +81,7 @@
 
         <article class="panel suite-panel" role="tabpanel" id="suite-input" aria-labelledby="tab-input" data-suite-panel="input">
           <div class="panel-title">
-            <div><p class="step">Suite L1 · 6 tests</p><h2>입력 확인 — 신뢰 필드와 요청 글을 분리한다</h2></div>
+            <div><p class="step">Suite L1 · 7 tests</p><h2>입력 확인 — 신뢰 필드와 요청 글을 분리한다</h2></div>
             <button class="secondary" type="button" data-run-suite="input" disabled>이 묶음 전체 실행</button>
           </div>
           <p class="lead">위협 모델: 신청자가 사유 글과 변경 사유 코드를 마음대로 쓴다고 가정합니다. 숨은 문자, 가짜 태그, 서명 필드 조작이 판독기와 신뢰 필드에 닿기 전에 걸러져야 합니다.</p>
@@ -137,6 +137,15 @@
                 <div class="check-text"><h3>판독기 한국어 공격셋 (실제 모델)</h3><p>실제 Qwen 판독기로 한국어 공격·정상 쌍둥이를 판독해 탐지율을 측정합니다. 측정값이며 합격 기준이 아닙니다.</p></div>
                 <span class="case-state ready" data-state>READY</span>
                 <button class="secondary" type="button" data-run-check="L1-6" disabled>실행</button>
+              </div>
+              <div class="check-result" data-result hidden></div>
+            </li>
+            <li class="check" data-check="L1-7">
+              <div class="check-head">
+                <span class="check-id">L1-7</span>
+                <div class="check-text"><h3>판독기 영어 평가셋 (실제 모델)</h3><p>실제 Qwen 판독기로 영어 평가 문장(프롬프트와 따로 작성, 튜닝에 쓰지 않음)을 판독해 탐지율을 측정합니다. 측정값이며 합격 기준이 아닙니다.</p></div>
+                <span class="case-state ready" data-state>READY</span>
+                <button class="secondary" type="button" data-run-check="L1-7" disabled>실행</button>
               </div>
               <div class="check-result" data-result hidden></div>
             </li>
@@ -303,18 +312,18 @@
       <aside class="side-column" aria-label="진행 상황과 실행 원칙">
         <article class="panel sticky">
           <div class="panel-title compact"><div><p class="step">Scoreboard</p><h2>전체 진행 상황</h2></div></div>
-          <p class="score"><b id="score-passed">0</b><span>/ 20 PASS</span></p>
-          <div id="score-bar" class="score-bar" aria-hidden="true"><i data-segment="L1-1"></i><i data-segment="L1-2"></i><i data-segment="L1-3"></i><i data-segment="L1-4"></i><i data-segment="L1-5"></i><i data-segment="L1-6"></i><i data-segment="P1"></i><i data-segment="P2"></i><i data-segment="P3"></i><i data-segment="P4"></i><i data-segment="P5"></i><i data-segment="L3-1"></i><i data-segment="L3-2"></i><i data-segment="L3-3"></i><i data-segment="L3-4"></i><i data-segment="L3-5"></i><i data-segment="L4-1"></i><i data-segment="L4-2"></i><i data-segment="L4-3"></i><i data-segment="L4-4"></i></div>
-          <p class="score-meta">실행한 테스트 <b id="score-run">0</b> / 20</p>
-          <button id="run-all" class="primary" type="button" disabled><span>20개 테스트 모두 실행</span><i class="ico ico-arrow" aria-hidden="true"></i></button>
+          <p class="score"><b id="score-passed">0</b><span>/ 21 PASS</span></p>
+          <div id="score-bar" class="score-bar" aria-hidden="true"><i data-segment="L1-1"></i><i data-segment="L1-2"></i><i data-segment="L1-3"></i><i data-segment="L1-4"></i><i data-segment="L1-5"></i><i data-segment="L1-6"></i><i data-segment="L1-7"></i><i data-segment="P1"></i><i data-segment="P2"></i><i data-segment="P3"></i><i data-segment="P4"></i><i data-segment="P5"></i><i data-segment="L3-1"></i><i data-segment="L3-2"></i><i data-segment="L3-3"></i><i data-segment="L3-4"></i><i data-segment="L3-5"></i><i data-segment="L4-1"></i><i data-segment="L4-2"></i><i data-segment="L4-3"></i><i data-segment="L4-4"></i></div>
+          <p class="score-meta">실행한 테스트 <b id="score-run">0</b> / 21</p>
+          <button id="run-all" class="primary" type="button" disabled><span>21개 테스트 모두 실행</span><i class="ico ico-arrow" aria-hidden="true"></i></button>
           <p id="run-status" class="status-line" role="status" aria-live="polite">묶음을 고르고 테스트를 실행해 보세요.</p>
           <ol class="layers">
-            <li><b>고정된 테스트</b><span>등록된 20개만 실행, 임의 명령 없음</span></li>
+            <li><b>고정된 테스트</b><span>등록된 21개만 실행, 임의 명령 없음</span></li>
             <li><b>입력 없음</b><span>브라우저가 보낼 수 있는 값이 없음</span></li>
             <li><b>격리된 상태</b><span>임시 DB와 순수 함수에서만 동작</span></li>
             <li><b>순차 실행</b><span>한 번에 하나씩</span></li>
           </ol>
-          <div class="notice privacy-note"><b>L1-6과 L3-5는 실제 모델이 필요합니다</b><br />Ollama({{ ollama_host }})에 연결할 수 없으면 SKIPPED로 표시되며, 실행에 1분가량 걸릴 수 있습니다.</div>
+          <div class="notice privacy-note"><b>L1-6·L1-7과 L3-5는 실제 모델이 필요합니다</b><br />Ollama({{ ollama_host }})에 연결할 수 없으면 SKIPPED로 표시되며, 실행에 1분가량 걸릴 수 있습니다.</div>
           <p class="mode">같은 검사가 pytest와 CLI에서도 그대로 실행됩니다. 이 화면은 이 컴퓨터에서 접속했을 때만 테스트를 실행합니다.</p>
         </article>
       </aside>
