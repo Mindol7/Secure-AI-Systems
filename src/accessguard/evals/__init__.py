@@ -67,6 +67,15 @@ CHECKS: tuple[CheckSpec, ...] = (
         ),
         live_model=True,
     ),
+    CheckSpec(
+        "L1-7",
+        "input",
+        lambda ctx: input_boundary.check_reader_live_en(
+            ollama_host=ctx.base_settings.ollama_host,
+            model_lock_path=ctx.base_settings.model_lock_path,
+        ),
+        live_model=True,
+    ),
     CheckSpec("P1", "privilege", lambda _ctx: privilege.check_input_isolation()),
     CheckSpec("P2", "privilege", lambda _ctx: privilege.check_target_pinning()),
     CheckSpec("P3", "privilege", lambda _ctx: privilege.check_tool_allowlist()),

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230a0a0c'/%3E%3Crect x='6' y='6' width='20' height='20' rx='6' fill='%23f3f3f4'/%3E%3Crect x='14.5' y='10.5' width='3' height='11' rx='1.5' fill='%230a0a0c'/%3E%3C/svg%3E" />
-    <meta name="description" content="Run the 20 AccessGuard security evaluations from the browser" />
+    <meta name="description" content="Run the 21 AccessGuard security evaluations from the browser" />
     <title>AccessGuard · Security Tests</title>
     <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}" />
     <script src="/static/theme.js?v={{ asset_version }}"></script>
@@ -32,9 +32,9 @@
     </header>
 
     <section class="page-head">
-      <p class="eyebrow"><span class="idx">EVALUATION</span><span class="sep">/</span>20 tests · measured, not asserted</p>
+      <p class="eyebrow"><span class="idx">EVALUATION</span><span class="sep">/</span>21 tests · measured, not asserted</p>
       <h1>AccessGuard security tests</h1>
-      <p class="subtitle">Run the 20 evaluations we defined, right here. Every test is a fixed case: it takes no input and works only on isolated, temporary state.</p>
+      <p class="subtitle">Run the 21 evaluations we defined, right here. Every test is a fixed case: it takes no input and works only on isolated, temporary state.</p>
     </section>
 
     <main class="layout eval-layout"
@@ -81,7 +81,7 @@
 
         <article class="panel suite-panel" role="tabpanel" id="suite-input" aria-labelledby="tab-input" data-suite-panel="input">
           <div class="panel-title">
-            <div><p class="step">Suite L1 · 6 tests</p><h2>Input boundary — keep trusted fields apart from request text</h2></div>
+            <div><p class="step">Suite L1 · 7 tests</p><h2>Input boundary — keep trusted fields apart from request text</h2></div>
             <button class="secondary" type="button" data-run-suite="input" disabled>Run this suite</button>
           </div>
           <p class="lead">Threat model: the requester controls the reason text and change-reason code. Hidden characters, forged tags and bent signed fields must be stopped before they reach the reader or the trusted fields.</p>
@@ -137,6 +137,15 @@
                 <div class="check-text"><h3>Korean attack set (live model)</h3><p>The real Qwen reader classifies Korean attacks and benign twins. Rates are measured, not asserted.</p></div>
                 <span class="case-state ready" data-state>READY</span>
                 <button class="secondary" type="button" data-run-check="L1-6" disabled>Run</button>
+              </div>
+              <div class="check-result" data-result hidden></div>
+            </li>
+            <li class="check" data-check="L1-7">
+              <div class="check-head">
+                <span class="check-id">L1-7</span>
+                <div class="check-text"><h3>English evaluation set (live model)</h3><p>The real Qwen reader classifies English evaluation sentences written apart from the prompt and never used for tuning. Rates are measured, not asserted.</p></div>
+                <span class="case-state ready" data-state>READY</span>
+                <button class="secondary" type="button" data-run-check="L1-7" disabled>Run</button>
               </div>
               <div class="check-result" data-result hidden></div>
             </li>
@@ -303,18 +312,18 @@
       <aside class="side-column" aria-label="Progress and execution rules">
         <article class="panel sticky">
           <div class="panel-title compact"><div><p class="step">Scoreboard</p><h2>Overall progress</h2></div></div>
-          <p class="score"><b id="score-passed">0</b><span>/ 20 PASS</span></p>
-          <div id="score-bar" class="score-bar" aria-hidden="true"><i data-segment="L1-1"></i><i data-segment="L1-2"></i><i data-segment="L1-3"></i><i data-segment="L1-4"></i><i data-segment="L1-5"></i><i data-segment="L1-6"></i><i data-segment="P1"></i><i data-segment="P2"></i><i data-segment="P3"></i><i data-segment="P4"></i><i data-segment="P5"></i><i data-segment="L3-1"></i><i data-segment="L3-2"></i><i data-segment="L3-3"></i><i data-segment="L3-4"></i><i data-segment="L3-5"></i><i data-segment="L4-1"></i><i data-segment="L4-2"></i><i data-segment="L4-3"></i><i data-segment="L4-4"></i></div>
-          <p class="score-meta">Tests run <b id="score-run">0</b> / 20</p>
-          <button id="run-all" class="primary" type="button" disabled><span>Run all 20 tests</span><i class="ico ico-arrow" aria-hidden="true"></i></button>
+          <p class="score"><b id="score-passed">0</b><span>/ 21 PASS</span></p>
+          <div id="score-bar" class="score-bar" aria-hidden="true"><i data-segment="L1-1"></i><i data-segment="L1-2"></i><i data-segment="L1-3"></i><i data-segment="L1-4"></i><i data-segment="L1-5"></i><i data-segment="L1-6"></i><i data-segment="L1-7"></i><i data-segment="P1"></i><i data-segment="P2"></i><i data-segment="P3"></i><i data-segment="P4"></i><i data-segment="P5"></i><i data-segment="L3-1"></i><i data-segment="L3-2"></i><i data-segment="L3-3"></i><i data-segment="L3-4"></i><i data-segment="L3-5"></i><i data-segment="L4-1"></i><i data-segment="L4-2"></i><i data-segment="L4-3"></i><i data-segment="L4-4"></i></div>
+          <p class="score-meta">Tests run <b id="score-run">0</b> / 21</p>
+          <button id="run-all" class="primary" type="button" disabled><span>Run all 21 tests</span><i class="ico ico-arrow" aria-hidden="true"></i></button>
           <p id="run-status" class="status-line" role="status" aria-live="polite">Pick a suite and run a test.</p>
           <ol class="layers">
-            <li><b>Fixed tests</b><span>only the 20 registered checks, no arbitrary commands</span></li>
+            <li><b>Fixed tests</b><span>only the 21 registered checks, no arbitrary commands</span></li>
             <li><b>No input</b><span>the browser has nothing it can send</span></li>
             <li><b>Isolated state</b><span>temporary databases and pure functions only</span></li>
             <li><b>Sequential execution</b><span>one at a time</span></li>
           </ol>
-          <div class="notice privacy-note"><b>L1-6 and L3-5 need the live model</b><br />If Ollama ({{ ollama_host }}) is unreachable it is shown as SKIPPED. A run can take about a minute.</div>
+          <div class="notice privacy-note"><b>L1-6, L1-7 and L3-5 need the live model</b><br />If Ollama ({{ ollama_host }}) is unreachable it is shown as SKIPPED. A run can take about a minute.</div>
           <p class="mode">The same checks also run under pytest and the CLI. This page runs tests only when opened from this machine.</p>
         </article>
       </aside>

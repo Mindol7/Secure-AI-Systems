@@ -33,20 +33,20 @@ def settings(tmp_path: Path, **overrides: object) -> Settings:
     return Settings(**values)  # type: ignore[arg-type]
 
 
-def test_catalog_is_four_suites_of_six_five_five_four(tmp_path: Path) -> None:
+def test_catalog_is_four_suites_of_seven_five_five_four(tmp_path: Path) -> None:
     with TestClient(create_app(settings(tmp_path))) as client:
         body = client.get("/api/v1/security-tests").json()
 
     assert body["arbitrary_commands"] is False
     assert body["isolated_state"] is True
     assert {suite["suite_id"]: len(suite["checks"]) for suite in body["suites"]} == {
-        "input": 6,
+        "input": 7,
         "privilege": 5,
         "policy": 5,
         "approval": 4,
     }
     live = [check["check_id"] for suite in body["suites"] for check in suite["checks"] if check["live_model"]]
-    assert live == ["L1-6", "L3-5"]
+    assert live == ["L1-6", "L1-7", "L3-5"]
 
 
 @pytest.mark.parametrize("check_id", ["L1-1", "L1-5", "P1", "P5", "L3-1", "L3-4", "L4-2"])
@@ -112,10 +112,10 @@ def test_security_tests_page_in_korean_and_english(tmp_path: Path) -> None:
 
     assert '<html lang="ko">' in korean
     assert "AccessGuard 보안 테스트" in korean
-    assert korean.count('data-check="') == 20
+    assert korean.count('data-check="') == 21
     assert '<html lang="en">' in english
     assert "AccessGuard security tests" in english
-    assert english.count('data-check="') == 20
+    assert english.count('data-check="') == 21
     assert HANGUL.search(english) is None
     for forbidden in ("operator-password", "confirm-button", 'id="reason"'):
         assert forbidden not in korean
