@@ -6,7 +6,13 @@
 """
 
 from .read_model import MonitoringQueryService
-from .service import HaltDecision, MonitoredAuditAppender, MonitorRules, MonitorService
+from .service import (
+    HaltDecision,
+    MonitoredAuditAppender,
+    MonitorRules,
+    MonitorService,
+    find_unaudited_changes,
+)
 
 __all__ = [
     "HaltDecision",
@@ -14,4 +20,5 @@ __all__ = [
     "MonitorService",
     "MonitoredAuditAppender",
     "MonitoringQueryService",
+    "find_unaudited_changes",
 ]
