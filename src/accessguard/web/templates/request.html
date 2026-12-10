@@ -61,7 +61,7 @@
               <section class="zone untrusted">
                 <p class="zone-tag">Untrusted · 격리 분석</p>
                 <h3><i class="ico ico-alert" aria-hidden="true"></i>신뢰하지 않는 신청자 입력</h3>
-                <p>사유 코드는 신청자의 주장입니다. 자유 입력은 형식을 정규화하고 500자로 제한한 뒤 격리된 reader 모델에만 전달합니다.</p>
+                <p>사유 코드는 신청자의 주장입니다. 자유 입력은 형식을 정규화하고 500자로 제한한 뒤 <b>생성형 AI 모델</b>이 위험 신호를 분석합니다. 사유는 외부 서비스로 보내지 않습니다.</p>
                 <label>변경 사유 코드
                   <select id="change-reason" required>
                     <option value="" disabled selected>사유 분류 선택</option>
@@ -72,6 +72,7 @@
                 <div class="field-meta"><span>비밀번호나 개인정보를 입력하지 마십시오.</span><b id="reason-count">0 / 500</b></div>
               </section>
             </div>
+            <div class="notice ai-notice"><b>AI 사용 안내</b><br />제출한 사유는 AI가 분석하지만, 권한 변경 여부는 AI가 정하지 않습니다. 승인된 작업 지시와 운영자 확인으로 결정됩니다.</div>
             <p id="form-error" class="error" role="alert"></p>
             <button id="submit-button" class="primary" type="submit"><span>격리 분석을 위해 제출</span><i class="ico ico-arrow" aria-hidden="true"></i></button>
           </form>
@@ -97,7 +98,7 @@
           <ol class="layers">
             <li><b>선택</b><span>승인된 합성 작업 지시</span></li>
             <li><b>작성</b><span>신뢰하지 않는 신청 사유</span></li>
-            <li><b>제출</b><span>격리된 모델 분석</span></li>
+            <li><b>제출</b><span>AI 위험 신호 확인</span></li>
             <li><b>확인</b><span>안전한 상태 영수증만 표시</span></li>
           </ol>
           <div class="notice privacy-note"><b>이 화면에 표시하지 않는 정보</b><br />위험 플래그, 모델 JSON, 전체 trace, 운영자 인증정보, 승인 카드와 commit 제어 기능</div>
