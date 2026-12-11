@@ -6,7 +6,7 @@
 |---|---|
 | `unit/` | 층별 단위 테스트 |
 | `forced_json/` | 고정 JSON 제안으로 Broker 전수 시험 |
-| `boundary/` | API 경계 테스트 20개 |
+| `boundary/` | API·승인 경계 테스트 (L4 승인 거부 20개 + 정상 대조 1개 포함) |
 | `seams/` | seam 결합 시험 |
 | `fixtures/` | 거부 장치별 정상 입력 (오탐률) |
 | `architecture/` | import 규칙, 사유 canary, 격리 확인 |
