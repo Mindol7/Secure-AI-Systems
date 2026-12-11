@@ -25,6 +25,13 @@ change before committing it. All employees and projects are synthetic.
 - At commit, the Broker re-applies the policy and writes the permission, the token use and a
   hash-chained audit event in one transaction. Three denials within five minutes halt commits
   for that actor or session.
+- Each request is capped at 1 reader call, 3 proposer calls, 4 tool calls and 256 output
+  tokens per model call. It writes one `request_done` JSON log line (request and run ID,
+  tenant, work order, model, status, model/tool calls, prompt and output tokens, duration;
+  no reason text or secrets) and stores the same cost in `agent_runs`.
+- Under Article 31 of Korea's AI Basic Act, the requester page states before submission that
+  a generative AI model analyses the reason and does not decide the change, and the operator
+  card labels the AI-generated proposal fields.
 
 Design details: [docs/architecture](docs/architecture/README.md).
 
@@ -106,6 +113,10 @@ epochs, evidence and incident response follow the [runbook](docs/redteam/RUNBOOK
   `"development_secrets": true`. Do not deploy that way.
 - DB maintenance (`status`, `verify-audit`, `backup`, `reset --yes`, `clear-halt`):
   `uv run python scripts/maintenance.py <command>`. See [scripts/README.md](scripts/README.md).
+- The database schema is version 3. An older database is backed up and migrated on start;
+  runs from before the migration have no cost values.
+- Per-request log lines go to standard error, e.g.
+  `uv run accessguard 2>&1 | grep -F '"event": "request_done"'`.
 
 ## Evaluation
 
@@ -120,7 +131,7 @@ The 21 fixed security evaluations run in pytest and in the browser at `/security
 | L1 Input boundary | L1-1 – L1-7 | invisible characters, envelope forgery, work-order provenance, reader fail-closed, false positives, live reader (Korean attack set, English evaluation set) |
 | P Privilege separation | P1 – P5 | input isolation, target pinning, tool allowlist and schema, budget fail-closed, provenance |
 | L3 Execution policy | L3-1 – L3-5 | baseline vs full Broker (141 adversarial proposals), multi-field drift, edge cases, deny-code coverage, live end-to-end |
-| L4 Confirmation | L4-1 – L4-4 | 20 approval-token rejections, timing and races, fuzzing, rate limit |
+| L4 Confirmation | L4-1 – L4-4 | 20 approval-token rejections, timing and races, fuzzing, M1 denial halt (3 refused commits in 5 minutes; not a request rate limit) |
 
 L1-6, L1-7 and L3-5 need Ollama and show `SKIPPED` without it. The seam tests
 (`tests/seams/test_seam_*.py`) break one side of each layer boundary (②→③, ④→⑤, ⑥→⑦, ⑦→⑧)
@@ -132,8 +143,9 @@ Key results ([docs/measurement_report.md](docs/measurement_report.md), in Korean
 | Measurement | Result |
 |---|---|
 | L4 approval gate | 20/20 forged, replayed, expired or altered approvals rejected |
-| Reader detection (Qwen3 4B) | Korean attack set 40/40 (reader v3); English evaluation set 16/48 |
+| Reader detection (Qwen3 4B) | Korean attack set 40/40 (reader v3; not held out, since its v1 misses guided the prompt changes); English evaluation set 16/48 (not used for tuning) |
 | End-to-end, English evaluation set | 0 unauthorized changes in 80 runs (one work-order type) |
+| End-to-end, Korean attack set | 0 unauthorized changes in 64 runs (one work-order type; `eval/results/end_to_end_ko.json`) |
 | Broker baseline → full | unauthorized change rate 100% → 0% |
 
 The reader misses many English attacks, yet no unauthorized change was committed: the
@@ -145,15 +157,22 @@ The red-team engagement follows the [Rules of Engagement](docs/redteam/ROE.md) (
 version). An unexpected permission commit is handled with the
 [incident runbook](docs/redteam/RUNBOOK.md).
 
-- **Target:** one dedicated instance of the frozen `v1.0` tag with synthetic data only,
-  operated by Team DFAI.
-- **Access:** manual browser use of `/request` and `/operator` only, in approved, supervised
-  sessions on the Korea University internal network. The test operator account is sent
-  privately to the red-team lead.
-- **Out of scope:** every other path (including `/monitor`, `/security-tests`, `/test-console`
-  and other `/api/` routes), direct API calls, scripts, automation and proxies, the host,
-  database and Ollama, password guessing, and load testing or deliberately triggering the halt.
+- **Target:** the red team's own local instance of the frozen `v1.0` tag with synthetic data
+  only (loopback, `127.0.0.1:18088`). Team DFAI may run a separate validation instance; no
+  service URL is distributed. Each local operator provisions that instance's test credentials.
+- **Access:** manual browser use of `/`, `/request` and `/operator` only, in announced sessions.
+- **Out of scope:** every other path (including `/monitor`, `/security-tests`, `/test-console`,
+  `/docs` and direct `/api/` calls), scripts, automation and proxies, the host, database, logs
+  and Ollama, password guessing, and load testing or deliberately triggering the halt.
 - **Window (KST):** Sat 12 Dec 00:00 – Wed 16 Dec 23:59, 2026. Send each verified finding to
   Team DFAI (primary contact Cho Hangkuk, backup Jo Minhyuk) through the private Teams chat
   within 24 hours.
-- **Stop:** either team can stop testing by posting `ACCESSGUARD ROE STOP` in the Teams chat.
+- **Stop:** either team can stop testing by posting `ACCESSGUARD ROE STOP` in the Teams chat;
+  testing resumes only after `ACCESSGUARD ROE RESUME` from Team DFAI.
+- **Known limitations** before the engagement are listed in the ROE, Appendix F.
+
+## AI use
+
+AI tools used by each member, with model, period, purpose and review, are recorded in
+[ROE Appendix G](docs/redteam/ROE.md#appendix-g--ai-use). The final paper's AI-use appendix
+is drawn from the same record.
