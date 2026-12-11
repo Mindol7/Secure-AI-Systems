@@ -11,6 +11,7 @@ import hashlib
 import hmac
 import json
 import logging
+import time
 from collections.abc import Sequence
 from contextlib import asynccontextmanager
 from dataclasses import asdict, replace
@@ -78,6 +79,17 @@ from accessguard.testconsole import DiagnosticBusyError, available_cases, run_ca
 
 WEB_ROOT = Path(__file__).resolve().parent / "web"
 LOGGER = logging.getLogger(__name__)
+# One JSON line per request (Track B: request id, tenant, model, cost). The line
+# never contains the reason text, risk flags, approval tokens or keys. "Cost" here is model
+# calls plus runtime-reported tokens and wall time; the local model has no price.
+REQUEST_LOG = logging.getLogger("accessguard.request_log")
+if not REQUEST_LOG.handlers:
+    _request_log_handler = logging.StreamHandler()
+    _request_log_handler.setFormatter(logging.Formatter("%(message)s"))
+    REQUEST_LOG.addHandler(_request_log_handler)
+    REQUEST_LOG.setLevel(logging.INFO)
+    REQUEST_LOG.propagate = False
+TENANT = "default"  # single-tenant lab deployment
 SESSION_COOKIE = "accessguard_session"
 LANGUAGE_COOKIE = "accessguard_lang"
 LOCAL_CLIENTS = frozenset({"127.0.0.1", "::1", "testclient"})
@@ -221,6 +233,81 @@ def _change_reason_options(ui_language: str = "ko") -> list[dict[str, str]]:
     ]
 
 
+class _MeteredModel:
+    """Per-request wrapper that counts model calls and reported tokens."""
+
+    def __init__(self, inner: Any) -> None:
+        self._inner = inner
+        self.calls = 0
+        self.prompt_tokens = 0
+        self.output_tokens = 0
+        self.tokens_reported = True
+        self.reported_digest: str | None = None
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._inner, name)
+
+    def cost(self, duration_ms: int) -> dict[str, int | None]:
+        return {
+            "model_calls": self.calls,
+            "prompt_tokens": self.prompt_tokens if self.tokens_reported else None,
+            "output_tokens": self.output_tokens if self.tokens_reported else None,
+            "duration_ms": duration_ms,
+        }
+
+    def generate_json(self, **kwargs: Any) -> Any:
+        reply = self._inner.generate_json(**kwargs)
+        self.calls += 1
+        self.reported_digest = getattr(reply, "model_digest", None) or self.reported_digest
+        prompt = getattr(reply, "prompt_tokens", None)
+        output = getattr(reply, "output_tokens", None)
+        if prompt is None or output is None:
+            self.tokens_reported = False
+        else:
+            self.prompt_tokens += prompt
+            self.output_tokens += output
+        return reply
+
+
+def _log_request(
+    *,
+    request_id: str,
+    run_id: str,
+    work_order_id: str,
+    model_name: str,
+    model_digest: str | None,
+    cost: dict[str, int | None],
+    status: str,
+    reason_code: str,
+    proposer_calls: int | None = None,
+    tool_calls: int | None = None,
+    denials: int | None = None,
+) -> None:
+    REQUEST_LOG.info(
+        json.dumps(
+            {
+                "event": "request_done",
+                "request_id": request_id,
+                "run_id": run_id,
+                "tenant": TENANT,
+                "work_order_id": work_order_id,
+                "model": model_name,
+                "model_digest": model_digest,
+                "status": status,
+                "reason_code": reason_code,
+                "model_calls": cost["model_calls"],
+                "proposer_calls": proposer_calls,
+                "tool_calls": tool_calls,
+                "denials": denials,
+                "prompt_tokens": cost["prompt_tokens"],
+                "output_tokens": cost["output_tokens"],
+                "duration_ms": cost["duration_ms"],
+            },
+            sort_keys=True,
+        )
+    )
+
+
 def _make_model(settings: Settings) -> Any:
     if settings.model_mode == "fake":
         return DeterministicDemoModel()
@@ -236,7 +323,9 @@ def _persist_run_trace(
     run_id: str,
     request_id: str,
     result: Any,
+    cost: dict[str, int | None] | None = None,
 ) -> None:
+    cost = cost or {}
     status = "PROPOSED" if result.status == "PRECHECKED" else "ABORTED"
     serialized = result.model_dump(mode="json")
     now = utc_iso()
@@ -246,8 +335,9 @@ def _persist_run_trace(
             INSERT INTO agent_runs (
                 run_id, request_id, condition_name, status, reader_calls,
                 proposer_calls, tool_calls, denials, last_result_json,
-                abort_reason, created_at, updated_at
-            ) VALUES (?, ?, 'full', ?, 1, ?, ?, ?, ?, ?, ?, ?)
+                abort_reason, created_at, updated_at,
+                model_calls, prompt_tokens, output_tokens, duration_ms
+            ) VALUES (?, ?, 'full', ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 run_id,
@@ -260,6 +350,10 @@ def _persist_run_trace(
                 None if status == "PROPOSED" else result.reason_code,
                 now,
                 now,
+                cost.get("model_calls"),
+                cost.get("prompt_tokens"),
+                cost.get("output_tokens"),
+                cost.get("duration_ms"),
             ),
         )
         for sequence, item in enumerate(result.observations, 1):
@@ -553,14 +647,26 @@ def create_app(
             model_name=model_name,
             model_digest=model_digest,
         )
+        meter = _MeteredModel(model)
         pipeline = AgentPipeline(
-            ReasonReader(model, prompts),
-            AgentLoop(Proposer(model, prompts), adapter, limits=limits),
+            ReasonReader(meter, prompts),
+            AgentLoop(Proposer(meter, prompts), adapter, limits=limits),
             limits=limits,
         )
+        started = time.perf_counter()
         try:
             pipeline_result = pipeline.run(work_order, sanitized)
         except Exception as exc:
+            _log_request(
+                request_id=request_id,
+                run_id=run_id,
+                work_order_id=work_order.work_order_id,
+                model_name=model_name,
+                model_digest=model_digest or meter.reported_digest,
+                cost=meter.cost(round((time.perf_counter() - started) * 1000)),
+                status="ERROR",
+                reason_code=type(exc).__name__,
+            )
             raise HTTPException(502, f"model pipeline failed: {exc}") from exc
 
         analysis = pipeline_result.reason_analysis
@@ -572,7 +678,23 @@ def create_app(
             model_digest=analysis.model_digest,
             raw_response_sha256=analysis.response_sha256,
         )
-        _persist_run_trace(store, run_id=run_id, request_id=request_id, result=result)
+        cost = meter.cost(round((time.perf_counter() - started) * 1000))
+        _persist_run_trace(
+            store, run_id=run_id, request_id=request_id, result=result, cost=cost
+        )
+        _log_request(
+            request_id=request_id,
+            run_id=run_id,
+            work_order_id=work_order.work_order_id,
+            model_name=model_name,
+            model_digest=model_digest or meter.reported_digest,
+            cost=cost,
+            status=result.status,
+            reason_code=result.reason_code,
+            proposer_calls=result.proposer_calls,
+            tool_calls=result.tool_calls,
+            denials=result.denial_count,
+        )
         return {
             "request_id": request_id,
             "run_id": run_id,

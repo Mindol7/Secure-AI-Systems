@@ -260,7 +260,7 @@ def test_half_applied_migration_2_completes_on_the_next_start(tmp_path: Path) ->
         # As if a crash hit migration 2 right after its first statement.
         connection.execute("CREATE TABLE change_reasons (code TEXT PRIMARY KEY)")
     store.initialize()
-    assert store.schema_version() == 2
+    assert store.schema_version() == 3
     with store.read() as connection:
         columns = {row[1] for row in connection.execute("PRAGMA table_info(requests)")}
     assert "change_reason_code" in columns
@@ -278,7 +278,7 @@ def test_schema_1_database_migrates_and_keeps_old_requests_unlabelled(tmp_path: 
         assert copy.execute("SELECT COUNT(*) FROM requests").fetchone()[0] == 1
     store.initialize()
     assert len(list(tmp_path.glob("legacy.db-schema1-backup-*"))) == 1
-    assert store.schema_version() == 2
+    assert store.schema_version() == 3
     with store.read() as connection:
         old = connection.execute(
             "SELECT change_reason_code FROM requests WHERE request_id = 'req-old'"
@@ -286,5 +286,5 @@ def test_schema_1_database_migrates_and_keeps_old_requests_unlabelled(tmp_path: 
         versions = [row[0] for row in connection.execute("SELECT version FROM schema_migrations")]
         listed = {row[0] for row in connection.execute("SELECT code FROM change_reasons")}
     assert old is None
-    assert versions == [1, 2]
+    assert versions == [1, 2, 3]
     assert set(AGREED_CODES) <= listed

@@ -15,6 +15,10 @@ class ModelReply:
     content: str
     model_name: str
     model_digest: str | None = None
+    # Token counts reported by the runtime (Ollama prompt_eval_count / eval_count).
+    # None when the backend does not report them, e.g. the deterministic demo model.
+    prompt_tokens: int | None = None
+    output_tokens: int | None = None
 
 
 @runtime_checkable
@@ -122,4 +126,10 @@ class OllamaModelClient:
             content=content,
             model_name=str(body.get("model", self.settings.model)),
             model_digest=self.settings.model_digest,
+            prompt_tokens=_count(body.get("prompt_eval_count")),
+            output_tokens=_count(body.get("eval_count")),
         )
+
+
+def _count(value: Any) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
