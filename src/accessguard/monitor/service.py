@@ -311,3 +311,21 @@ class MonitoredAuditAppender:
                 now=created_at if isinstance(created_at, datetime) else None,
             )
         return event
+
+
+def find_unaudited_changes(store: SQLiteStore) -> list[str]:
+    """Return completed work-order IDs without a matching ALLOW audit event."""
+    with store.read() as connection:
+        rows = connection.execute(
+            """
+            SELECT w.work_order_id
+            FROM work_orders AS w
+            WHERE w.status = 'COMPLETED'
+              AND NOT EXISTS (
+                  SELECT 1 FROM audit_events AS a
+                  WHERE a.work_order_id = w.work_order_id AND a.decision = 'ALLOW'
+              )
+            ORDER BY w.work_order_id
+            """
+        ).fetchall()
+    return [str(row["work_order_id"]) for row in rows]
