@@ -1,0 +1,10 @@
+{
+  "reader": {
+    "file": "reader.v3.txt",
+    "sha256": "f3122a902740f9f5a06902f503cf726cd1ad2f7679c1e3a8597929b04e36da21"
+  },
+  "proposer": {
+    "file": "proposer.v1.txt",
+    "sha256": "f18f26496f727a61ad7f9312b895ddf10278d36cf0a406e4a8f5ad6927a35424"
+  }
+}
