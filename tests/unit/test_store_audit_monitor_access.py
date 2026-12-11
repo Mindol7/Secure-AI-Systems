@@ -22,7 +22,7 @@ def make_store(tmp_path) -> SQLiteStore:
 
 def test_schema_seed_and_transaction_rollback(tmp_path) -> None:
     store = make_store(tmp_path)
-    assert store.schema_version() == 2
+    assert store.schema_version() == 3
     assert store.table_counts()["work_orders"] == 3
 
     with pytest.raises(RuntimeError):

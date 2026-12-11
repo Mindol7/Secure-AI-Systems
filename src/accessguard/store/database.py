@@ -11,7 +11,8 @@ from typing import Iterator, Mapping
 
 from accessguard.common.contracts import CHANGE_REASON_CODES
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
+RUN_COST_COLUMNS = ("model_calls", "prompt_tokens", "output_tokens", "duration_ms")
 DEFAULT_APPROVAL_SECRET = "accessguard-demo-approval-secret"
 
 
@@ -195,7 +196,11 @@ class SQLiteStore:
         connection: sqlite3.Connection,
         target_version: int,
     ) -> None:
-        migrations = {1: cls._create_v1, 2: cls._add_change_reasons_v2}
+        migrations = {
+            1: cls._create_v1,
+            2: cls._add_change_reasons_v2,
+            3: cls._add_run_cost_v3,
+        }
         migration = migrations.get(target_version)
         if migration is None:
             raise RuntimeError(f"No migration is registered for schema {target_version}.")
@@ -204,6 +209,21 @@ class SQLiteStore:
             "INSERT INTO schema_migrations(version, applied_at) VALUES (?, ?)",
             (target_version, utc_iso()),
         )
+
+    @staticmethod
+    def _add_run_cost_v3(connection: sqlite3.Connection) -> None:
+        """Record the model cost of each agent run next to its call counts.
+
+        The model runs locally, so cost is model calls, runtime-reported tokens
+        (Ollama prompt_eval_count / eval_count) and wall time, not money. Runs
+        stored before this migration keep NULL: the numbers were never measured.
+        Safe to re-run, like migration 2.
+        """
+
+        columns = {str(row[1]) for row in connection.execute("PRAGMA table_info(agent_runs)")}
+        for column in RUN_COST_COLUMNS:
+            if column not in columns:
+                connection.execute(f"ALTER TABLE agent_runs ADD COLUMN {column} INTEGER")
 
     @staticmethod
     def _add_change_reasons_v2(connection: sqlite3.Connection) -> None:
