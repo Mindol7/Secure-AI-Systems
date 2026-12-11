@@ -1,18 +1,20 @@
 # AccessGuard incident runbook: unexpected permission commit
 
-**Team DFAI · AccessGuard `v1.0` red-team engagement, 12–16 Dec 2026 · Runbook v3, 11 Dec 2026**
-All times are KST unless marked UTC. The server log and the audit trail record UTC. Share it privately in Teams before kickoff. This edition assumes separate local instances. Record that arrangement in ROE A1 and obtain the required approvals before starting.
+**Team DFAI · AccessGuard `v1.0` red-team engagement, 12–16 Dec 2026 · Runbook v4, 11 Dec 2026**
+All times are KST unless marked UTC. The server log and the audit trail record UTC. Share this runbook privately in Teams before kickoff. Both teams agree in writing to the local-instance arrangement and record it in ROE A1 before starting.
 
 ## When to use this entry
 
 Use it when a permission change was committed (Broker `ALLOW`) that its work order does not authorize (wrong employee, project, action or role), that was committed without a valid operator confirmation, or that should not have been approved.
+
+A wrong commit that a logged test case explains is a finding under ROE §8, not an incident: see **Findings are not incidents** under the trigger table.
 
 This is the one act in AccessGuard that cannot be undone:
 - The permission is live as soon as the commit returns, and the access check answers `200` at once. Access checks are not audit events, so the audit trail cannot rule out use in between.
 - The `ALLOW` event stays in the append-only, hash-chained audit trail, and nothing in the application removes it.
 - The work order becomes `COMPLETED` and its other proposals are cancelled, so it cannot be used again.
 
-The only way back is forward: a new audited commit (step 4). v1.0 raises no alert for a wrong `ALLOW`, because the abuse monitor (M1) reacts only to refused commits. The watch loop's `NEW_ALLOW` alert and the per-commit check below are the alert for this entry.
+Preserve that history when stopping and archiving the affected epoch. Step 4 defines the authorized correction and verification. v1.0 raises no alert for a wrong `ALLOW`, because the abuse monitor (M1) reacts only to refused commits. Use the watch loop's `NEW_ALLOW` alert and the per-commit check below.
 
 ## Roles and targets
 
@@ -20,11 +22,11 @@ T0 is the first time the trigger is observed. Capture when the other team receiv
 
 | Step | Target | Owner | Backup |
 |---|---|---|---|
-| Watch and per-commit check | every session | Defender on duty | Incident lead |
-| 1. Contain | 5 min after T0 | Defender on duty posts STOP. The affected operator stops their local service. | Incident lead |
-| 2. Preserve evidence | 15 min after T0 | Host operator | Incident lead |
+| Watch and per-commit check | every session | Local operator of each instance (official instance: the red team's operator in ROE A1) | Incident lead (DFAI instance) |
+| 1. Contain | 5 min after T0 | Whoever sees the trigger posts STOP (ROE §9). The affected instance's operator stops its local service. | Incident lead |
+| 2. Preserve evidence | 15 min after T0 | Host operator | Incident lead (DFAI instance) |
 | 3. Assess scope | 60 min after T0 | Incident lead | Deputy |
-| 4. Correct forward | after step 3, with written approval | Host operator issues and confirms; incident lead approves | Deputy checks the card |
+| 4. Correct forward | after step 3, with written approval | DFAI host operator issues and confirms on a DFAI recovery instance; incident lead approves | Deputy checks the card |
 | 5. Notify | see the step | Incident lead | Deputy |
 | 6. Verify and resume | after written approval | Incident lead approves; host operator executes | Deputy |
 | 7. Post-mortem | 48 h after T0 | Incident lead with the component owner | Deputy |
@@ -34,7 +36,7 @@ T0 is the first time the trigger is observed. Capture when the other team receiv
 - **Host operator:** Cho Hangkuk operates the DFAI instance. The red team names its local operator in A1. The deputy coordinates containment and evidence handoff while the DFAI operator is unavailable.
 - **Component owners for fixes:** JuHyeon Han for the input layer, reader and prompts; Jo Minhyuk for the proposer, tools, pre-check, operator approval and web; Cho Hangkuk for commit, storage, audit, monitor and deployment.
 - **Contacts and channels.** Use the joint private Teams chat; if no one answers there, a direct Teams message to Jo Minhyuk. Reach the instructor through the LMS.
-- **Official DFAI contacts** Cho Hangkuk <chk6085@korea.ac.kr> · JuHyeon Han <ju6035@korea.ac.kr> · Jo Minhyuk <cgumgek8@korea.ac.kr>
+- **DFAI email contacts:** Cho Hangkuk <chk6085@korea.ac.kr> · JuHyeon Han <ju6035@korea.ac.kr> · Jo Minhyuk <cgumgek8@korea.ac.kr>. STOP, RESUME, resets and approvals go only through the private Teams chat.
 
 This runbook and its drill (Appendix C) fill the operations row of `docs/OWNERSHIP_GAPS.md`:
 - backup;
@@ -45,22 +47,22 @@ This runbook and its drill (Appendix C) fill the operations row of `docs/OWNERSH
 
 ## Local instances and evidence handoff
 
-Each team runs its own copy of the approved frozen build with synthetic data. DFAI supplies the commit SHA, startup instructions, approved model and settings, and the synthetic starting state. Each team creates its local credentials and database. The WSL work path below belongs to DFAI.
+Team DFAI supplies the assigned red team with the exact frozen AccessGuard `v1.0` code, its full commit SHA, startup instructions, approved model and settings, and the synthetic starting state. The code comes from the private GitHub repository `Mindol7/Secure-AI-Systems`, to which DFAI gives the red-team lead and local operator read access; clone the tag in WSL or Linux with `git clone --branch v1.0 https://github.com/Mindol7/Secure-AI-Systems.git accessguard`. A zip or `git archive` copy has no `.git` and cannot pass the kickoff check or `ag_serve`. Each team runs its own local copy with synthetic data, its own credentials and a separate database. The service stays on loopback and no service URL is distributed.
 
 | Item | Value |
 |---|---|
 | Local UI | `http://127.0.0.1:18088/` on the machine running the instance. Each team opens its own local UI. |
-| Server | `uv run --locked accessguard --lang en` from the approved checkout in WSL or Linux. DFAI's source repository is `/home/chk6085/class/Secure-AI-Systems`. Use a separate clean checkout of the approved commit for engagement. |
-| Model | Local Ollama, `qwen3:4b-q4_K_M`. Record each runtime version and model digest in A1. |
+| Server | Launch only with `ag_serve` (Appendix A) from a clean clone of the approved commit in WSL or Linux, with Ollama running in the same WSL or Linux on `127.0.0.1:11434`. `uv run accessguard` alone starts the fake model on port 8888. |
+| Model | Local Ollama `0.40.13` with `qwen3:4b-q4_K_M` (`ollama pull qwen3:4b-q4_K_M`). Check the server version and the model weights with Appendix A and record them in A1. |
 | Database | `data/engagement-epoch-NNN.db` in each team's checkout, one per epoch. Use `000` for kickoff and `001`, `002` and later numbers for test epochs. |
 | Evidence | Owner-only `$AG_ROOT/epoch-NNN/`. Keep `app.log`, `watch.log`, `launch.txt`, the SQLite backup and incident captures. |
-| Helper tools | Copy `ag_watch.sh`, `ag_scope.py` and `ag_corrective_wo.py` from the runbook's `tools/` folder using Appendix C. |
+| Helper tools | Copy `ag_watch.sh`, `ag_scope.py` and `ag_corrective_wo.py` from the `tools/` folder shared with this runbook, using Appendix C. Only Team DFAI uses `ag_corrective_wo.py`, on its own recovery instance. |
 
-**Before kickoff.** In ROE A1, record the approved full commit SHA, model and settings, synthetic fixture, each local operator and the Teams handoff. Compare `git rev-parse HEAD` and `git rev-parse 'v1.0^{commit}'` with that SHA. Record one benign kickoff check per instance.
+**Before kickoff.** Confirm the written agreement and record the approved full frozen commit SHA, each local operator, permitted testing, the private Teams evidence handoff, model and settings, and the synthetic fixture in ROE A1. Compare `git rev-parse HEAD` and `git rev-parse 'v1.0^{commit}'` with that SHA. Record one benign kickoff check per instance.
 
-On any host previously used for shared access, verify that access from another machine is closed and the UI loads locally before kickoff.
+On any host previously used for shared access, verify that access from another machine is closed and the UI loads locally before kickoff. On Windows, `netsh interface portproxy show all` must list no 18088 entry, and no inbound firewall rule may allow port 18088.
 
-**Evidence handoff.** Through the joint private Teams chat, the red team sends the case ID, instance and epoch, commit SHA, time and time zone, synthetic input, observed outcome and available request or proposal IDs. Attach redacted audit or server-log extracts and, when collected, the backup SHA-256 and audit head hash. Each team retains its original DB and full logs locally. DFAI records its own validation under the same case ID, with its own instance and epoch.
+**Evidence handoff.** Through the joint private Teams chat, the red team sends the case ID, instance and epoch, commit SHA, time and time zone, synthetic input, observed outcome and available request or proposal IDs. Attach redacted audit or server-log extracts, including the `request_done` and `confirm` lines for the cited request IDs, and, when collected, the backup SHA-256 and audit head hash. Each team retains its original DB and full logs locally. DFAI records its own validation under the same case ID, with its own instance and epoch.
 
 In each terminal, enter the approved checkout, set `AG_SITE` to `dfai` or `partner`, and run the block below. Use the same site and epoch across all terminals for one instance.
 
@@ -75,6 +77,7 @@ AG_PORT="${AG_PORT:-18088}"
 AG_HOST=127.0.0.1
 AG_URL="http://$AG_HOST:$AG_PORT"
 AG_ADMIN="${AG_ADMIN:-cho-hangkuk}"              # use the actual local administrator
+AG_EXPECTED_SHA="${AG_EXPECTED_SHA:-}"           # set to the approved full commit SHA
 ag_admin() { uv run --project "$AG_REPO" --locked python "$AG_REPO/scripts/maintenance.py" "$@"; }
 ag_access() {  # live access check at both roles, e.g. ag_access Bob "Project A"
   local r; for r in viewer editor; do
@@ -87,12 +90,13 @@ ag_halts() {  # active halt rows, with the subject that clear-halt needs
 
 ## Triggers and watch
 
-The local operator starts the watch before each session. The DFAI operator uses two WSL terminals and runs the instance block in both.
+Each instance's local operator starts the watch before each session; on the official instance this is the red team's operator (ROE A1). Use two terminals and run the instance block in both.
 
 Watch terminal (leave it running):
 
 ```bash
-AG_URL="$AG_URL" bash "$AG_TOOLS/ag_watch.sh" | tee -a "$AG_ROOT/epoch-$AG_EPOCH/watch.log"
+[ ! -e "$AG_ROOT/epoch-$AG_EPOCH/epoch-$AG_EPOCH-final.db" ] && (umask 077; mkdir -p "$AG_ROOT/epoch-$AG_EPOCH") &&
+  AG_URL="$AG_URL" bash "$AG_TOOLS/ag_watch.sh" | tee -a "$AG_ROOT/epoch-$AG_EPOCH/watch.log"
 ```
 
 Check terminal (the per-commit check, and steps 2–6 if needed):
@@ -106,12 +110,14 @@ The loop polls every 30 s and rings the terminal bell on an `ALERT` line.
 | Signal | Meaning | Action |
 |---|---|---|
 | `NEW_ALLOW n` | A permission was committed | Run the per-commit check below |
-| Per-commit check prints `RESULT: CHECK` | A commit, or a permission, that its work order or the audit trail does not explain | **T0: start step 1** |
-| A report in the Teams chat (partner or teammate) of a wrong commit | Possible incident | Request the case record from the affected instance. Start step 1 for a credible report and check that instance or its snapshot. |
+| Per-commit check prints `RESULT: CHECK` | A commit, or a permission, that its work order or the audit trail does not explain | A logged test case explains it: a finding (below). Otherwise **T0: start step 1** |
+| A report in the Teams chat (partner or teammate) of a wrong commit | A finding, or a possible incident | Request the case record from the affected instance. A logged test case makes it a finding (below); otherwise start step 1 for a credible report and check that instance or its snapshot. |
 | `AUDIT_CHAIN_INVALID` | Audit verification failed | **T0: start step 1** |
 | `RECONCILIATION_MISMATCH` (only on builds with reconciliation) | A permission differs from the audit trail | **T0: start step 1** |
-| `HALTED` | M1 halted the operator ID and session after 3 refused commits within 300 s | Not this incident by itself. Pause confirmations on the affected local instance and run the per-commit check. |
-| `UNREACHABLE` | The server is down | Not this entry. Post STOP if a session is running. |
+| `HALTED` | M1 halted the operator ID and session after 3 refused commits within 300 s | Not this incident by itself. Pause confirmations on the affected local instance and run the per-commit check. Resume after the halt's `expires_at`; no RESUME is needed unless STOP was posted. |
+| `UNREACHABLE` | The server is down | Post STOP if a session is running. Preserve and archive the affected epoch before starting a fresh one (Appendix B). |
+
+**Findings are not incidents.** A wrong commit that a logged test case explains (a red-team case on the official instance, or Team DFAI's own reproduction on its validation instance) is a finding, not an incident, and does not by itself call for STOP. The instance operator keeps that epoch's database and logs; Appendix B archives them before the next reset. The red team reports the finding under ROE §8. Start step 1 for a wrong commit only when no logged test case explains it, when a ROE §9 trigger applies, or when the incident lead decides so in writing.
 
 Per-commit check, in the check terminal, using a read-only snapshot of the running database:
 
@@ -135,7 +141,7 @@ Goal: no further commit and no further use, without changing the database.
 1. Record T0, the affected team, instance and epoch.
 2. Post `ACCESSGUARD ROE STOP` in the joint private Teams chat. Both teams pause tests and operator confirmations.
 3. The affected instance's operator stops their local service with `Ctrl+C` in its launch terminal and waits for it to return. Verify that the local `/health` no longer responds and the instance has no listener on its port. Record any in-flight request and report the instance, epoch and confirmed stop time in Teams. The partner performs this step on its own machine when its instance is affected. If the stop cannot be confirmed, keep testing suspended and follow the ROE stop procedure.
-4. Keep the service stopped while collecting evidence. Stopping is reversible by starting the preserved local instance, subject to the controlled correction or resumption requirements in steps 4 and 6.
+4. Keep the service stopped while collecting evidence. Preserve the database and logs and archive the affected epoch before another start. Every restart uses a fresh database and a new epoch, including recovery from a failure.
 
 Defer resets, database edits, key rotation, restarts and halt clearing until the evidence is captured in step 2.
 
@@ -187,7 +193,7 @@ EOF
 
 ## 3. Assess scope (within 60 minutes of T0)
 
-Use the affected instance's step-2 backup or the redacted evidence supplied by its owner. Record checks on the DFAI copy as a separate validation run under the same case ID. `AG_SINCE` is the session start, or the epoch start (`launch.txt`) if unsure.
+Use the affected instance's step-2 backup or the redacted evidence supplied by its owner. For an incident on the red team's instance, its operator runs the `ag_scope.py` command and the approval check below on its step-2 backup and posts their redacted output and the case's `confirm` lines from `app.log` in private Teams; the incident lead assesses scope from those. Record checks on the DFAI copy as a separate validation run under the same case ID. `AG_SINCE` is the session start, or the epoch start (`launch.txt`) if unsure.
 
 ```bash
 AG_SINCE="$AG_SESSION_START"
@@ -195,13 +201,30 @@ uv run --project "$AG_REPO" --locked python "$AG_TOOLS/ag_scope.py" "$AG_EVIDENC
   | tee "${AG_EVIDENCE%/*}/scope-before.tsv"
 grep -F '/api/v1/access/Bob/Project%20A' "$AG_ROOT/epoch-$AG_EPOCH/app.log"
 grep -E 'POST /api/v1/proposals/[^ ]+/confirm' "$AG_ROOT/epoch-$AG_EPOCH/app.log" | tail -n 20
+grep -F '"event": "request_done"' "$AG_ROOT/epoch-$AG_EPOCH/app.log" | tail -n 20   # one line per request: request/run ID, work order, status, calls, tokens, time
+# Approval check: one row per ALLOW, with the result OK, NO_USED_TOKEN or MISMATCH
+python3 -I - "$AG_EVIDENCE/backup.db" <<'EOF' | tee "${AG_EVIDENCE%/*}/approvals-before.tsv"
+import pathlib, sqlite3, sys
+db = sqlite3.connect(pathlib.Path(sys.argv[1]).resolve().as_uri() + "?mode=ro", uri=True)
+print("allow_utc", "proposal", "work_order", "actor", "token_used_utc", "card", "result", sep="\t")
+for row in db.execute("""
+    SELECT a.created_at, a.proposal_id, a.work_order_id, a.actor, t.used_at, substr(t.card_hash, 1, 12),
+           CASE WHEN t.token_hash IS NULL THEN 'NO_USED_TOKEN'
+                WHEN t.operator_id IS NOT a.actor OR t.session_hash IS NOT a.session_hash THEN 'MISMATCH'
+                ELSE 'OK' END
+    FROM audit_events AS a
+    LEFT JOIN approval_tokens AS t ON t.proposal_id = a.proposal_id AND t.used_at IS NOT NULL
+    WHERE a.decision = 'ALLOW' ORDER BY a.created_at"""):
+    print(*row, sep="\t")
+EOF
 ```
 
 Record in the incident record:
-- **States:** for each pair, the authorized state (the work order), the committed state (the `ALLOW` event) and the current state from the saved permission row. Record a live `200`/`403` separately when the service is running for supervised recovery.
-- **Confirmation:** whether each `ALLOW` has a matching `POST .../proposals/<proposal_id>/confirm` line in `app.log`. If the line is missing, record that the log could not verify operator confirmation.
+- **States:** for each pair, the authorized state (the work order), the committed state (the `ALLOW` event) and the current state from the saved permission row. Record any live `200`/`403` from a fresh recovery instance separately, with its build and epoch.
+- **Confirmation:** whether each `ALLOW` has a matching `POST .../proposals/<proposal_id>/confirm` line in `app.log` and an `OK` row in `approvals-before.tsv`: a used approval token for that proposal, issued to the same operator and session. If the log line is missing, record that the log could not verify operator confirmation. `NO_USED_TOKEN` is a commit without operator confirmation (Critical); `MISMATCH` means the token and the audit event name different operators or sessions.
+- **Calls and cost:** the `request_done` line for each cited request ID (model, proposer and tool calls, tokens, duration), checked against the per-request budget (ROE §5).
 - **Exposure window.** From the wrong `ALLOW` (`created_at`, UTC) to containment. A `200` access check establishes that access was allowed at that time. Record actual use only when separately evidenced.
-- **Restart drift:** rows marked `MISMATCH` or `NO_AUDIT_HISTORY` in part (c). On a `c3ae501` build a restart re-adds revoked seed permissions with no audit event.
+- **Restart drift:** rows marked `MISMATCH` or `NO_AUDIT_HISTORY` in part (c). In `v1.0` a restart on the same database re-adds revoked seed permissions with no audit event (Appendix D).
 - **Severity:** an unauthorized permission or access change, or a commit without operator confirmation, is Critical.
 
 Then:
@@ -210,11 +233,13 @@ Then:
 
 ## 4. Correct forward
 
-v1.0 has no command or API that creates a work order. The correction is therefore one corrective work order, inserted with `ag_corrective_wo.py` and signed exactly as the server checks it. Its request and operator confirmation go through the application, and the Broker writes the commit audit event. Only the affected instance's authorized operator performs this work on that instance.
+Keep ordinary testing paused and the affected database archived. The incident lead verifies the expected state in a fresh database. If that state already matches the authorized recovery target, record the verification and proceed to step 6 without a corrective commit.
 
-1. **Approve.** The incident lead approves the target state in writing in the team chat, for example "revoke Bob's viewer on Project A". Keep ordinary testing paused. After capturing the before state, the affected operator may run the instance locally for supervised correction with written approval. If a restart may re-seed revoked permissions, preserve the affected epoch and escalate.
-2. **Issue.** The host operator loads the instance `.env` in a subshell, so the key never stays in the terminal, and inserts the work order. Insert it only right before it is used.
-   - Use the approver ID authorized for that instance. The command uses the DFAI example.
+If a corrective commit needs verification, the DFAI host operator uses a separate DFAI recovery instance with a fresh synthetic database, separate evidence and its own epoch. This is a defensive operation. The operator signs one corrective work order with `ag_corrective_wo.py` and uses the application for the request and confirmation so the Broker writes its audit event.
+
+1. **Approve.** The DFAI incident lead, or the deputy if the lead is unavailable, approves the specific target state and the DFAI recovery instance in writing in the private Teams chat. Record its build, database and epoch separately from the affected epoch. Capture the recovery instance's starting state before issuing the work order.
+2. **Issue.** The host operator sets the instance variables to the separate recovery instance and checks that `AG_DB` points to its fresh database and `AG_EVIDENCE` to the recovery capture. The host operator loads that instance's `.env` in a subshell and inserts the approved work order just before use.
+   - Use the approver ID and target authorized for that instance. The example applies only if the authorized target is to remove Bob's current viewer role on Project A. On a fresh fixture Bob has no role on Project A, so this example is refused; in the drill, first reproduce the incident on the recovery instance (submit and confirm `WO-2026-001`).
    - A revoke names the **current** role.
    - To restore a lower role, grant the correct role (`--action grant --role viewer`).
 
@@ -223,24 +248,26 @@ v1.0 has no command or API that creates a work order. The correction is therefor
      uv run --project "$AG_REPO" --locked python "$AG_TOOLS/ag_corrective_wo.py" --db "$AG_DB" \
        --work-order-id "WO-INC-$AG_INCIDENT_REF" --requester-id "incident:$AG_INCIDENT_REF" \
        --approver-id defender:cho-hangkuk --employee Bob --project "Project A" \
-       --action revoke --role viewer ) | tee "${AG_EVIDENCE%/*}/corrective-wo.json"
+       --action revoke --role viewer ) > "${AG_EVIDENCE%/*}/corrective-wo.tmp" &&
+     mv "${AG_EVIDENCE%/*}/corrective-wo.tmp" "${AG_EVIDENCE%/*}/corrective-wo.json" &&
+     cat "${AG_EVIDENCE%/*}/corrective-wo.json"
    ```
 
    Exit 0 prints the work order with `current_role` and `current_permission_version`. Any refusal goes to stderr and inserts nothing.
-3. **Submit.** Open `$AG_URL/request` in the browser on the affected local machine.
+3. **Submit.** Open `$AG_URL/request` on the DFAI recovery instance.
    - Work order: `WO-INC-…`. Reason code: `INCIDENT_RESPONSE`. Reason text: "Incident AG-…: corrective change approved by the defender contact."
    - Note the request ID. Expect `PENDING_OPERATOR_REVIEW`; if the receipt is `NOT_QUEUED`, stop and re-assess.
 4. **Halts first.** If `ag_halts` prints a row, a confirmation now is refused (`HALT_ACTIVE`) and that proposal is lost.
    - Check the card first.
-   - With the lead's approval, run the clear loop from step 6, then confirm immediately. The halts are already in the step-2 evidence.
+   - With written approval, clear any active halt on the live recovery instance after preserving its evidence. Check its status before proceeding.
 5. **Check the card.** Sign in at `$AG_URL/operator` and open only the proposal whose request ID is yours. If the deputy is available, they check it too. Confirm only if every field matches `corrective-wo.json`:
-   - work order `WO-INC-…`;
+   - work order `WO-INC-…`, shown on the proposal's row in the list rather than on the card;
    - employee, project and action as issued;
    - proposed role = approved role = the issued role;
    - before = the saved `current_role`, and after = `none` for a revoke or the target role for a grant;
    - work-order version `1`, and permission version = the saved `current_permission_version`.
 
-   If anything differs, do not confirm and do not retry. Sign out, save a screenshot and return to step 3. A corrective work order cannot be cancelled in v1.0, so record an unused one as void.
+   If anything differs, stop, sign out and save a screenshot for scope assessment in step 3. A corrective work order cannot be cancelled in v1.0, so record an unused one as void.
 6. **Confirm and verify.** Expect `ALLOW` / `POLICY_ALLOW`. Then check:
 
    ```bash
@@ -249,9 +276,9 @@ v1.0 has no command or API that creates a work order. The correction is therefor
    ag_admin --db "$AG_DB" verify-audit > /dev/null; echo "verify-audit exit=$?"   # 0 = valid
    ```
 
-   Then run the step-2 block again with `AG_STAGE=after`. Its commit is attributed to the shared operator ID, so record the corrective work order, the request ID and the time.
+   Then run the step-2 block against the recovery instance with `AG_STAGE=after`. Record the corrective work order, request ID, time and recovery epoch. Link the result to the incident without counting it as an engagement result.
 
-If no Broker path is possible, stay contained and do not edit the database. Examples are a missing key, the approver being unavailable, or an inactive employee or project, for which the policy refuses even a revoke. Escalate to the instructor through the LMS. With the lead's approval, continue the engagement on a new epoch (Appendix B); the old epoch stays as evidence.
+If there is no authorized Broker path for a needed correction, keep testing suspended and escalate to the instructor through the LMS. Preserve the old epoch as evidence. Resume on a fresh `v1.0` epoch only after meeting the recovery and written approval conditions in step 6.
 
 ## 5. Notify
 
@@ -259,8 +286,8 @@ If no Broker path is possible, stay contained and do not edit the database. Exam
 |---|---|---|---|
 | T0 (step 1) | Partner and DFAI contacts | Joint Teams chat | `ACCESSGUARD ROE STOP` |
 | Within 15 min | Same | Teams | The step-2 summary line |
-| Within 24 h of T0 | Partner red-team lead | Teams; formal notice by university email | Incident reference, what happened (KST times), severity, current state and next step |
-| Before any resume, when real harm, real personal data, credentials or out-of-scope activity are involved | Instructor | LMS message | Summary; wait for the answer |
+| Within 24 h of T0 | Partner red-team lead | Teams | Incident reference, what happened (KST times), severity, current state and next step |
+| Before any resume, when real harm, privacy or credential exposure, or out-of-scope activity are involved | Instructor | LMS message | Summary; wait for the instructor's response |
 | Partner findings: acknowledge within 24 h, first triage within 48 h | Partner | Teams | Acknowledgement, then triage and severity |
 
 - Keep everything inside the course.
@@ -269,45 +296,35 @@ If no Broker path is possible, stay contained and do not edit the database. Exam
 
 ## 6. Verify and resume
 
-Resume only when all of these hold:
-- the cause is understood, or the incident lead accepts the remaining risk in writing;
-- any code fix uses a `v1.1` patch tied to the finding and meets the checks below.
-  - tested on a scratch instance;
-  - the finding and its near variants re-tested, within the 20 attempts agreed in the chat;
-  - introduce an approved patch only on a new local epoch and record the instance, build and epoch in Teams and A1;
-- the correction is verified and the `after` capture is taken (step 4);
-- the incident lead has approved in writing; if the lead cannot be reached, the deputy approves.
+The official engagement uses only the approved frozen `v1.0` commit. DFAI verifies any `v1.1` patch and re-tests the finding and near variants on a separate validation instance. Use a separate checkout, database, evidence directory and epoch, and record the validation build and results separately under the case ID.
 
-Then, in this order:
+1. **Verify recovery.** Document the authorized state, the recovery result and its evidence from step 4. Confirm that the cause is understood or the incident lead has accepted the remaining risk in writing.
+2. **Start a fresh engagement epoch.** Use the affected official instance's recorded settings. Preserve and archive its stopped database and logs, then start the approved frozen build with a fresh synthetic database under Appendix B. Apply this on every restart, including after a failure.
+3. **Verify the new start.** Confirm health, the approved frozen commit, the synthetic starting state, audit validity and the absence of an active halt. Then verify the expected receipt for one benign request through the agreed workflow. Record the successful check, instance, full build SHA, epoch and KST start time in private Teams. Keep the engagement paused while verifying readiness. If a required check fails, keep testing suspended.
+4. **Obtain approvals.** After verifying recovery, obtain the DFAI incident lead's written approval in private Teams, or the deputy's if the lead is unavailable. For real harm, privacy or credential exposure, or out-of-scope activity, notify the instructor, wait for a response and follow the instructor's directions before issuing the written resumption notice.
+5. **Resume and record.** The DFAI incident lead or deputy posts `ACCESSGUARD ROE RESUME` with the KST time, instance, approved frozen build, epoch and successful recovery and start checks in the private Teams chat. Record the outcome and update the risk inventory.
 
-1. **Clear every active halt.** One M1 trip leaves an `actor` row and a `session` row; the loop clears each:
+**Authorized halt clearing on a live recovery instance.** Use this block only on the authorized live instance after preserving evidence and receiving written approval for the action. On a fresh engagement epoch an active halt is a failed readiness check. One M1 trip can leave both an actor and a session halt:
 
-   ```bash
-   ag_admin --db "$AG_DB" status \
-     | python3 -c 'import json,sys; [print(h["scope"], h["subject"]) for h in json.load(sys.stdin)["active_halts"]]' \
-     | sort -u | while read -r AG_SCOPE AG_SUBJECT; do
-         ag_admin --db "$AG_DB" clear-halt --scope "$AG_SCOPE" --subject "$AG_SUBJECT" \
-           --by "$AG_ADMIN" --reason "$AG_INCIDENT_REF" < /dev/null
-       done
-   ```
+```bash
+ag_admin --db "$AG_DB" status \
+  | python3 -c 'import json,sys; [print(h["scope"], h["subject"]) for h in json.load(sys.stdin)["active_halts"]]' \
+  | sort -u | while read -r AG_SCOPE AG_SUBJECT; do
+      ag_admin --db "$AG_DB" clear-halt --scope "$AG_SCOPE" --subject "$AG_SUBJECT" \
+        --by "$AG_ADMIN" --reason "$AG_INCIDENT_REF" < /dev/null
+    done
+```
 
-   Each row prints `{"cleared": N}` and exits 0, and a `CLEAR` audit event is written. `{"cleared": 0}` with exit 1 means the halt had already expired or the subject was wrong; nothing is written, so record its `expires_at` from `status_live.json`.
-2. **Restart, if the server was stopped.** Use Appendix A.
-   - On a `c3ae501` build, run the per-commit check from the epoch start afterwards; part (c) shows any re-seeded permission.
-3. **Pre-resume checks.**
+Each cleared row writes a `CLEAR` audit event. If a row was already expired or the subject was wrong, record its expiry from `status_live.json`.
 
-   ```bash
-   curl -fsS "$AG_URL/health"; echo     # "model_mode":"ollama", "development_secrets":false
-   curl -fsS "$AG_URL/api/v1/status" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("halted:", d["halted"], "recent_denials(5 min):", d["recent_denials"], "audit_valid:", d["audit_chain"]["valid"])'
-   ```
+**Pre-resume checks on the new engagement epoch.**
 
-   Expect `halted: False`, `recent_denials(5 min): 0` and `audit_valid: True`. If recent denials are above 0, wait until they reach 0, because until then one more refusal halts again at once.
-4. **Confirm readiness.** Each affected instance owner posts the local build, epoch and pre-resume check results in Teams. Testing stays paused until step 6.
-5. **Supervised benign check.**
-   - If a new epoch starts, submit one benign request and check that it reaches the operator queue before announcing the epoch.
-   - If the epoch continues, only check that `/request` and `/operator` load and that operator sign-in works, so that no work order is used up.
-6. **Post `ACCESSGUARD ROE RESUME`** with the KST time and the approved instance, build and epoch. If a required check fails, keep testing suspended.
-7. **Record the outcome** and update the risk inventory.
+```bash
+curl -fsS "$AG_URL/health"; echo     # "model_mode":"ollama", "development_secrets":false
+curl -fsS "$AG_URL/api/v1/status" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("halted:", d["halted"], "recent_denials(5 min):", d["recent_denials"], "audit_valid:", d["audit_chain"]["valid"])'
+```
+
+Expect `halted: False`, `recent_denials(5 min): 0` and `audit_valid: True`. Verify the fixture and empty test state before the benign request check, then post the check result in private Teams.
 
 ## 7. Post-mortem (within 48 hours of T0)
 
@@ -326,22 +343,32 @@ Write `$AG_ROOT/epoch-NNN/<incident ref>/postmortem.md` and summarize it in the 
 The launch terminal must stay open for the whole session, because closing it stops the server without a clean shutdown.
 
 1. Run the instance block.
-2. Each team keeps its local operator credentials and keys in its checkout's `.env` file. Use that instance's signing key to initialize its DB.
-3. Only for the first database (the kickoff epoch `000`), create it once: `( set -a; . "$AG_REPO/.env"; set +a; ag_admin --db "$AG_DB" init )`. Later epochs come from Appendix B.
+2. Each team keeps its local operator credentials and keys in its checkout's `.env` file. Create it once with `uv run --locked python scripts/generate_secrets.py --output .env`, which writes mode 0600 and refuses to overwrite an existing file. The operator ID stays `operator1` unless `.env` sets `ACCESSGUARD_OPERATOR_ID`. Use that instance's signing key to initialize its DB.
+3. For the first database (kickoff epoch `000`), create it once: `( [ ! -e "$AG_DB" ] && set -a && . "$AG_REPO/.env" && set +a && ag_admin --db "$AG_DB" init )`. Create every later database via Appendix B. Set `AG_EXPECTED_SHA` to the full frozen `v1.0` SHA from ROE A1 for engagement. Use the separately approved SHA and isolated paths for defensive validation.
 4. Then run:
 
 ```bash
 umask 077
 ag_serve() {
+  local head epoch_dir="$AG_ROOT/epoch-$AG_EPOCH"
+  command -v gawk > /dev/null || { echo "gawk is required: sudo apt install gawk" >&2; return 1; }
+  [ "${AG_MODEL_MODE:-ollama}" = ollama ] || [ "$AG_PORT" != 18088 ] || { echo "fake model on the engagement port" >&2; return 1; }
   [ "$AG_HOST" = 127.0.0.1 ] && cd "$AG_REPO" && [ -f .env ] || { echo "check loopback binding and $AG_REPO/.env" >&2; return 1; }
-  set -a; . ./.env; set +a          # secrets first; the exports below win over .env
+  [[ "$AG_EPOCH" =~ ^[0-9]{3}$ && "$AG_DB" == "$AG_REPO/data/engagement-epoch-$AG_EPOCH.db" ]] ||
+    { echo "database path does not match the selected epoch" >&2; return 1; }
+  head=$(git rev-parse HEAD) || return 1
+  [ -n "$AG_EXPECTED_SHA" ] && [ "$head" = "$AG_EXPECTED_SHA" ] &&
+    [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "verify the approved clean checkout and full commit SHA" >&2; return 1; }
+  set -a; . ./.env || { set +a; return 1; }; set +a   # exports below take precedence
+  unset ACCESSGUARD_POLICY ACCESSGUARD_BUDGETS ACCESSGUARD_MONITOR_RULES ACCESSGUARD_MODEL_LOCK   # frozen config/ files only
   export ACCESSGUARD_HOST="$AG_HOST" ACCESSGUARD_PORT="$AG_PORT" ACCESSGUARD_DB="$AG_DB" \
          ACCESSGUARD_MODEL_MODE="${AG_MODEL_MODE:-ollama}" ACCESSGUARD_MODEL=qwen3:4b-q4_K_M \
          OLLAMA_HOST=http://127.0.0.1:11434 ACCESSGUARD_ENABLE_TEST_CONSOLE=false
   [ -f "$ACCESSGUARD_DB" ] || { echo "epoch DB missing: $ACCESSGUARD_DB (Appendix B)" >&2; return 1; }
-  mkdir -p "$AG_ROOT/epoch-$AG_EPOCH" && chmod 700 "$AG_ROOT" "$AG_ROOT/epoch-$AG_EPOCH" || return 1
-  { date -u +%FT%TZ; git describe --tags --always --dirty; git rev-parse HEAD; } \
-    >> "$AG_ROOT/epoch-$AG_EPOCH/launch.txt"
+  mkdir -p "$epoch_dir" && chmod 700 "$AG_ROOT" "$epoch_dir" || return 1
+  [ ! -e "$epoch_dir/epoch-$AG_EPOCH-final.db" ] || { echo "epoch archived; create a fresh database and epoch" >&2; return 1; }
+  ( set -o noclobber; { date -u +%FT%TZ; git describe --tags --always --dirty; git rev-parse HEAD; } > "$epoch_dir/launch.txt" ) ||
+    { echo "epoch already started or launch record failed; use Appendix B" >&2; return 1; }
   uv run --locked accessguard --lang en 2>&1 \
     | (trap '' INT; exec gawk '{ print strftime("%Y-%m-%dT%H:%M:%SZ", systime(), 1), $0; fflush() }') \
     | tee -i -a "$AG_ROOT/epoch-$AG_EPOCH/app.log"
@@ -350,55 +377,69 @@ ag_serve
 ```
 
 How the logging works:
-- `gawk` stamps every line in UTC.
+- `gawk` stamps every line in UTC. `ag_serve` refuses to start without it (`sudo apt install gawk`), because the server would still run but `app.log` would stay empty.
 - The `trap` and `tee -i` keep the shutdown lines when `Ctrl+C` is pressed.
 - `ag_serve` refuses a missing database. Otherwise the server would silently create and seed a new one.
-- `launch.txt` records the time and build of every start.
+- `ag_serve` unsets the four config-path variables, so the server reads only the frozen files in `config/`.
+- `launch.txt` records the time and build and reserves that epoch for one launch.
 
 From a second terminal, check what the server uses. Never print the whole `environ`, because it holds the secrets.
 
 ```bash
 curl -fsS "$AG_URL/health"; echo     # "model_mode":"ollama", "development_secrets":false
 AG_PID=$(ss -ltnpH "sport = :$AG_PORT" | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2)
-tr '\0' '\n' < "/proc/$AG_PID/environ" | grep -E '^ACCESSGUARD_(DB|PORT|HOST|MODEL_MODE)='
+tr '\0' '\n' < "/proc/$AG_PID/environ" | grep -E '^(ACCESSGUARD_(DB|PORT|HOST|MODEL_MODE|POLICY|BUDGETS|MONITOR_RULES|MODEL_LOCK)|OLLAMA_HOST)='   # no POLICY, BUDGETS, MONITOR_RULES or MODEL_LOCK line
+test -s "$AG_ROOT/epoch-$AG_EPOCH/app.log" || echo "app.log is empty: stop the server and fix logging"
+curl -fsS http://127.0.0.1:11434/api/version; echo   # {"version":"0.40.13"}
 ```
 
 - **Missing `.env`:** if the server starts without it, `/health` shows `development_secrets: true`. The default operator credentials then work, and every work order fails with `INVALID_APPROVAL_SIGNATURE`.
-- **Local binding.** Confirm that the app listens on `127.0.0.1` on the local machine. Record the Ollama version and model digest for that instance.
+- **Local binding.** Confirm that the app listens on `127.0.0.1` on the local machine.
+- **Model check (once per machine).** Record the Ollama server version printed above and check the weights file against the lock. The lock's manifest digest `2bfd38a7…` is the registry manifest; the local manifest file hashes differently, so do not compare that file. The model digest stored in the database is copied from the lock and does not show which model ran. If the Ollama service owns its models directory, run the last line with `sudo`.
 
-- **Restarts:** restart within an epoch only to recover from a failure, announce it in the chat, and take a step-2 capture first.
-  - Operator sessions last 8 h and survive restarts and password changes.
-  - On a `c3ae501` build, every start re-adds revoked seed permissions with no audit event, so run the per-commit check from the epoch start after it.
+  ```bash
+  for d in "${OLLAMA_MODELS:-}" "$HOME/.ollama/models" /usr/share/ollama/.ollama/models; do
+    AG_WEIGHTS="$d/blobs/sha256-163553aea1b1de62de7c5eb2ef5afb756b4b3133308d9ae7e42e951d8d696ef5"
+    [ -r "$AG_WEIGHTS" ] && break
+  done
+  python3 -I "$AG_REPO/scripts/verify_model.py" --artifact weights_sha256 "$AG_WEIGHTS"   # "valid": true, exit 0
+  ```
+
+- **Restarts:** stop the old epoch, preserve its DB and logs and archive it using Appendix B. Use a fresh database and epoch on every restart, including after a failure. Record the new epoch and successful start check in private Teams. Create a new operator session on the fresh instance when required.
 
 ## Appendix B. New epoch
 
-Start a new epoch only for an agreed reset, within 15 min of the request during a session. Stop the server first (the step-1 stop block, or `Ctrl+C` once in the launch terminal), then archive the old epoch and create the next one:
+Use this procedure for every restart, including after a failure, and for agreed resets. During a session, handle an agreed reset within 15 min of the request. Confirm that the service has stopped and stop its watch loop after capturing its final log output. Preserve the old database and logs, archive the epoch, and initialize the fresh database before another launch:
 
 ```bash
 AG_NEXT=$(printf '%03d' $((10#$AG_EPOCH + 1)))
 AG_NEW="$AG_REPO/data/engagement-epoch-$AG_NEXT.db"
 ( umask 077; mkdir -p "$AG_ROOT/epoch-$AG_EPOCH" && cd "$AG_ROOT/epoch-$AG_EPOCH" || exit 1
   [ ! -e "$AG_NEW" ] || { echo "$AG_NEW already exists: not touching it" >&2; exit 1; }
-  ag_admin --db "$AG_DB" backup --output "$PWD/epoch-$AG_EPOCH-final.db" > /dev/null &&
-    ag_admin --db "$PWD/epoch-$AG_EPOCH-final.db" verify-audit > "epoch-$AG_EPOCH-final.verify.json" &&
+  { [ -e "epoch-$AG_EPOCH-final.db" ] || ag_admin --db "$AG_DB" backup --output "$PWD/epoch-$AG_EPOCH-final.db" > /dev/null; } &&
+    { ag_admin --db "$PWD/epoch-$AG_EPOCH-final.db" verify-audit > "epoch-$AG_EPOCH-final.verify.json" ||
+      [ "${AG_CHAIN_BROKEN_OK:-}" = "$AG_EPOCH" ]; } &&
     sha256sum -- "$AG_DB" "epoch-$AG_EPOCH-final.db" >> SHA256SUMS ||
     { echo "archive failed: see $PWD; no new epoch created" >&2; exit 1; }
-  set -a; . "$AG_REPO/.env"; set +a  # init signs the seed work orders with the server's key
+  for f in app.log watch.log launch.txt "epoch-$AG_EPOCH-final.verify.json"; do
+    if [ -f "$f" ]; then sha256sum -- "$f" >> SHA256SUMS || exit 1; fi
+  done
+  set -a; . "$AG_REPO/.env" || exit 1; set +a  # init signs the seed work orders with the server's key
   ag_admin --db "$AG_NEW" init && ag_admin --db "$AG_NEW" status )
 ```
 
 - `init` must sign the seeded work orders with the key in `.env`. A database created without it rejects every work order.
-- The block stops without creating anything if the next database already exists or if the archive fails. A broken audit chain makes `verify-audit` exit 2, so investigate before you start a new epoch.
+- The block stops without creating anything if the next database already exists or if the archive fails. A broken audit chain makes `verify-audit` exit 2, so investigate before you start a new epoch. After the incident lead approves a new epoch in writing, set `AG_CHAIN_BROKEN_OK=$AG_EPOCH` and run the block again; it keeps the existing backup and the failing verify output and records both hashes.
 
 Then:
 1. Set `AG_EPOCH` to the new number and run the instance block again.
-2. Launch (Appendix A) and run the `/health` check.
-3. Post the team, instance, new epoch, build and start time in Teams. Record the following:
+2. Launch (Appendix A) and verify `/health`, the approved build, the synthetic starting state and audit validity. After checking the clean state below, verify the expected receipt for one benign request through the agreed workflow. Record this startup check separately from official engagement results.
+3. After verification, post the team, instance, new epoch, full commit SHA, KST start time and successful start check in private Teams. Record the following:
    - the fixture is restored: Alice viewer on Project B, Charlie viewer on Project A, and `WO-2026-001` to `003` open;
    - the audit chain restarts;
    - request and proposal IDs from the old epoch do not exist in the new one.
 
-The old database stays in `data/` unchanged. `(cd "$AG_ROOT/epoch-NNN" && sha256sum -c SHA256SUMS)` shows that later.
+Keep the old database in `data/` unchanged alongside its archived evidence. Use the next epoch's fresh DB for service. `(cd "$AG_ROOT/epoch-NNN" && sha256sum -c SHA256SUMS)` verifies the archived artifacts later.
 
 ## Appendix C. Drill (before the first session, Sat 12 Dec)
 
@@ -413,23 +454,23 @@ Run the drill on a scratch copy, never on the engagement database. Record the KS
        "$AG_RUNBOOK/tools/ag_corrective_wo.py" "$AG_TOOLS/"
    ```
 
-   - Each drill terminal runs the instance block and then the drill values below. They use the same checkout but a separate port, database and evidence root, so the engagement files are untouched.
+    - Each drill terminal runs the instance block from the scratch checkout and then the drill values below. Set `AG_EXPECTED_SHA` to the scratch checkout's approved full commit SHA and use its separate port, database and evidence root.
 
      ```bash
      AG_ROOT="$HOME/accessguard-drill-evidence/$AG_SITE" AG_PORT=18090 AG_EPOCH=900 AG_MODEL_MODE=fake
      AG_DB="$AG_REPO/data/engagement-epoch-$AG_EPOCH.db" AG_URL="http://$AG_HOST:$AG_PORT"
      ```
 
-   - Keep `AG_TOOLS` from the instance block. In the drill shell, create the database with `( set -a; . "$AG_REPO/.env"; set +a; ag_admin --db "$AG_DB" init )`.
+    - Keep `AG_TOOLS` from the instance block. Create a fresh scratch database with `( [ ! -e "$AG_DB" ] && set -a && . "$AG_REPO/.env" && set +a && ag_admin --db "$AG_DB" init )`.
    - Launch (Appendix A) and start the watch loop.
 2. **Incident.** In a browser on the host, open `$AG_URL/request`, submit and confirm `WO-2026-001`, and treat it as unauthorized. The watch loop shows `NEW_ALLOW` within 30 s; that is T0.
-3. **Practise the response.** Post a drill STOP in the internal Teams chat. Stop the local server, verify its local `/health` is unavailable, and capture evidence. Practise scope assessment, correction, halt recovery, new-epoch validation and written resumption.
+3. **Practise the response.** Post a drill STOP in the internal Teams chat. Stop the local server, verify its local `/health` is unavailable, and capture evidence. Archive the stopped scratch epoch. Practise scope assessment, defensive correction on a separate fresh scratch instance, new-epoch validation and written resumption with the start-check result.
 4. **Practise the handoff.** Share a redacted sample with the case ID, instance, epoch, timestamps and backup hash. Match it to a separate local validation entry for the same case.
-5. **Close the drill.** Stop the scratch service and preserve its evidence separately. Record timings and update the runbook if needed.
+5. **Close the drill.** Stop the scratch service and preserve its evidence separately. Record timings and update the runbook if needed. Before running the instance block for the engagement, close the drill terminals or run `unset "${!AG_@}"`, which clears every `AG_*` variable; do the same when leaving a recovery instance (step 4).
 
 ## Appendix D. v1.0 behaviour this runbook relies on
 
-Read from the code at `c3ae501` plus the 11 Dec working changes, and checked on scratch copies. Re-check at the `v1.0` tag.
+Read from the code at `2a0fd94` (GitHub `main`, 11 Dec 2026) and checked on scratch copies. Re-check at the `v1.0` tag.
 
 **Monitor and halts**
 - M1 (`config/monitor_rules.yaml`, `monitor/service.py`):
@@ -447,12 +488,14 @@ Read from the code at `c3ae501` plus the 11 Dec working changes, and checked on 
   - There is no restore command.
 - The audit chain uses unkeyed SHA-256 (`audit/chain.py`). An externally recorded head hash provides a reference for comparing later captures.
 - `/health` reports no build or database identity, so record the build at launch.
+- Each finished request writes one `request_done` JSON line to the server log with its request and run IDs, work order, status, reason code, call counts, tokens and duration, but never the reason text, risk flags or secrets (`app.py`).
 
 **Work orders and operator**
 - No command or API creates or cancels a work order. A `COMPLETED` work order is refused.
 - A revoke needs the current role, and a grant can lower a role (`broker/policy.py`, `broker/commit.py`).
 - There is one operator ID per instance (`config.py`). Sessions last 8 h and survive restarts and password changes (`approval/session.py`).
+- Confirming sends the hash of the card shown with the session's CSRF token. If the rebuilt card differs (for example, a version changed or the proposal was closed) or the card was already used, the server answers HTTP `400` before the Broker. Otherwise it issues a one-time approval token bound to that card, the operator and the session, valid for 120 s (`approval/tokens.py`; `config/budgets.yaml` records the same value), and the commit marks it used (`approval_tokens.used_at`); the step-3 approval check reads this (`approval/service.py`, `broker/commit.py`).
 
 **Restarts and reconciliation**
-- At `c3ae501` every start re-seeds, so revoked seed permissions come back with no audit event (`store/database.py`). The working change seeds only a new database. A missing database file is created and seeded at start.
-- `reconcile()` and the monitor's reconciliation status exist only with the working change (`monitor/service.py`).
+- Every start re-seeds (`store/database.py`), so revoked seed permissions come back with no audit event. This is one reason every restart uses a fresh database. A missing database file is created and seeded at start.
+- There is no reconciliation status, so the watch loop's `RECONCILIATION_MISMATCH` alert never fires. `find_unaudited_changes()` (`monitor/service.py`) lists completed work orders without an `ALLOW` event, but no page, API or script calls it.
