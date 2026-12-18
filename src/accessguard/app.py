@@ -399,6 +399,12 @@ def create_app(
     monitor_query = MonitoringQueryService(store)
     token_codec = ApprovalTokenCodec(cfg.approval_hmac_key)
     session_service = SessionService(store)
+    # v1.1, red-team observation D4: the operator credential is read only here,
+    # so changing it needs a restart. Ending every session left from an earlier
+    # run makes that change also end a leaked session.
+    ended_sessions = session_service.expire_all()
+    if ended_sessions:
+        LOGGER.warning("ended %d operator session(s) left from an earlier run", ended_sessions)
     approval_service = ApprovalService(store, policy, token_codec)
     commit_service = BrokerCommit(
         store,
@@ -901,6 +907,12 @@ def create_app(
             safe_metadata = {}
             if "change_reason_code" in metadata:
                 safe_metadata["change_reason_code"] = metadata["change_reason_code"]
+                # v1.1 (D6): the code is the requester's unattested claim. Events
+                # written before v1.1 carry no marker, and their codes were not
+                # attested either, so they read as unattested too.
+                safe_metadata["change_reason_code_attested"] = (
+                    metadata.get("change_reason_code_attested") is True
+                )
             events.append(
                 {
                     "decision": row["decision"],

@@ -122,3 +122,27 @@ class SessionService:
                 "UPDATE operator_sessions SET expires_at = ? WHERE session_hash = ?",
                 (_utc_iso(self._clock()), _hash_secret(session_token)),
             )
+
+    def expire_all(self) -> int:
+        """End every session that has not expired yet and return how many.
+
+        The server calls this once at startup (v1.1, red-team observation D4).
+        The operator credential is read only when the server starts, so a
+        credential change takes effect through a restart, and ending every
+        earlier session there means a rotation also ends a leaked session.
+        Sessions that have already expired keep their recorded expiry.
+        """
+
+        now = self._clock().astimezone(timezone.utc)
+        with self._store.transaction(immediate=True) as connection:
+            rows = connection.execute(
+                "SELECT session_hash, expires_at FROM operator_sessions"
+            ).fetchall()
+            open_sessions = [
+                str(row["session_hash"]) for row in rows if _parse_utc(str(row["expires_at"])) > now
+            ]
+            connection.executemany(
+                "UPDATE operator_sessions SET expires_at = ? WHERE session_hash = ?",
+                [(_utc_iso(now), session_hash) for session_hash in open_sessions],
+            )
+        return len(open_sessions)
