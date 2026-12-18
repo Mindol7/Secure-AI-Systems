@@ -380,8 +380,10 @@ class BrokerCommit:
             metadata={
                 "nonce": claims.nonce,
                 "message": message,
-                # The requester's unverified claim, not attested by the actor.
+                # The requester's claim, not attested by the actor. v1.1 (red-team
+                # observation D6): the record itself says so, next to the value.
                 "change_reason_code": _change_reason_code(connection, proposal),
+                "change_reason_code_attested": False,
             },
             created_at=now,
         )
@@ -394,7 +396,10 @@ def _change_reason_code(
 
     It is a label only: nothing in this module reads it for a decision, and the
     event's actor (the operator) does not attest it; the requester chose it
-    without authentication. Requests stored before schema 2 yield None.
+    without authentication. The submission path only checked it against the
+    closed list and the work order's action. The caller therefore records it
+    with ``change_reason_code_attested: false``. Requests stored before schema 2
+    yield None.
     """
 
     if proposal is None:
